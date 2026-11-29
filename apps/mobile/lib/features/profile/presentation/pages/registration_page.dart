@@ -756,6 +756,13 @@ class _RegistrationPageState extends State<RegistrationPage> {
             await AppState.instance.checkAvailability(field, trimmed);
         if (!mounted || validationTicket[key] != ticket) return;
 
+        final accountType = switch (result['existingRole']) {
+          'CUSTOMER' => 'Cliente',
+          'COURIER' => 'Motoboy',
+          'PARTNER' => 'Parceiro',
+          'ADMIN' => 'Administrador',
+          _ => 'usuário',
+        };
         final message = result['valid'] != true
             ? ((field == 'cpf' || field == 'partnerCpf')
                 ? 'CPF inválido'
@@ -771,7 +778,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     : field == 'cnpj'
                         ? 'Este CNPJ já possui cadastro'
                         : field == 'email'
-                            ? 'Este e-mail já está cadastrado como ${switch (result['existingRole']) { 'CUSTOMER' => 'Cliente', 'COURIER' => 'Motoboy', 'PARTNER' => 'Parceiro', 'ADMIN' => 'Administrador', _ => 'usuário' }}'
+                            ? 'Este e-mail já está cadastrado como $accountType'
                             : 'Este telefone já está cadastrado');
 
         setState(() {
