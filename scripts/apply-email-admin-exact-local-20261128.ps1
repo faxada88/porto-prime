@@ -32,7 +32,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Falha ao baixar a correcao do GitHub.' }
 $data = & git -C $repo show "FETCH_HEAD:$bundle"
 if ($LASTEXITCODE -ne 0) { throw 'Patch nao encontrado no GitHub.' }
 $zipBytes = [Convert]::FromBase64String(($data -join '').Trim())
-$compressed = [IO.MemoryStream]::new(,$zipBytes)
+$compressed = [IO.MemoryStream]::new()
+$compressed.Write($zipBytes, 0, $zipBytes.Length)
+$compressed.Position = 0
 $gzip = [IO.Compression.GZipStream]::new($compressed, [IO.Compression.CompressionMode]::Decompress)
 $expanded = [IO.MemoryStream]::new()
 try { $gzip.CopyTo($expanded) } finally { $gzip.Dispose(); $compressed.Dispose() }
@@ -95,7 +97,7 @@ try {
       Write-Warning 'Alteracoes da correcao revertidas porque a validacao falhou.'
     }
   } elseif ($dbStarted) {
-    Write-Warning "O banco pode ter sido alterado; nao desfaça a migracao manualmente. Backup: $backup"
+    Write-Warning "O banco pode ter sido alterado; nao desfaca a migracao manualmente. Backup: $backup"
   }
   throw
 }
