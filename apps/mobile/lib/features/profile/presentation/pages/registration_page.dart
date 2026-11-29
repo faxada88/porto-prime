@@ -1043,9 +1043,20 @@ class _RegistrationPageState extends State<RegistrationPage> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            boxShadow: AppShadows.elevated,
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFFFFFF), Color(0xFFF5FAF8)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            border: Border.all(color: const Color(0xFFE5ECE9)),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: .16),
+                blurRadius: 38,
+                offset: const Offset(0, 18),
+              ),
+            ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1063,7 +1074,18 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   size: 31,
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
+              const PrimeText(
+                'SEGURANÇA DA SUA CONTA',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10,
+                  letterSpacing: 1.6,
+                  color: Color(0xFF47746C),
+                  fontWeight: AppFontWeight.display,
+                ),
+              ),
+              const SizedBox(height: 10),
               PrimeText(
                 dialogTitle,
                 textAlign: TextAlign.center,
@@ -1079,7 +1101,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 message,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 13,
                   height: 1.5,
                   color: AppColors.muted,
                   fontWeight: AppFontWeight.medium,
