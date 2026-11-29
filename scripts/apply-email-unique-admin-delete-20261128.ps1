@@ -76,15 +76,17 @@ foreach ($path in $existing) {
 }
 Write-Host "Backup criado: $backup" -ForegroundColor Green
 $changedLocal = $false
+$migrationCreated = $false
 $dbStarted = $false
 try {
+  $changedLocal = $true
   foreach ($path in $existing) {
     Copy-Item -LiteralPath (Join-Path $mergedDir $path) -Destination (Join-Path $repo $path) -Force
   }
-  $changedLocal = $true
   if (-not (Test-Path -LiteralPath $localMigration)) {
     New-Item -ItemType Directory -Path (Split-Path $localMigration) -Force | Out-Null
     Copy-Item -LiteralPath $newMigration -Destination $localMigration
+    $migrationCreated = $true
   }
 
   Push-Location (Join-Path $repo 'apps\api')
@@ -118,9 +120,9 @@ try {
     foreach ($path in $existing) {
       Copy-Item -LiteralPath (Join-Path $backup $path) -Destination (Join-Path $repo $path) -Force
     }
-    if (-not (Test-Path -LiteralPath $newMigration)) {
+    if ($migrationCreated -and -not (Test-Path -LiteralPath $newMigration)) {
       Write-Warning 'Arquivo de migracao de origem indisponivel.'
-    } elseif (Test-Path -LiteralPath $localMigration) {
+    } elseif ($migrationCreated -and (Test-Path -LiteralPath $localMigration)) {
       $hash = (Get-FileHash -LiteralPath $localMigration -Algorithm SHA256).Hash
       $expected = (Get-FileHash -LiteralPath $newMigration -Algorithm SHA256).Hash
       if ($hash -eq $expected) { Remove-Item -LiteralPath $localMigration -Force }
