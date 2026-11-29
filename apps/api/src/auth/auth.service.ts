@@ -42,6 +42,13 @@ export class AuthService {
 
   readonly presenceEvents = new EventEmitter();
 
+  private existingAccountMessage(role: UserRole): string {
+    const type = role === UserRole.CUSTOMER ? 'Cliente'
+      : role === UserRole.COURIER ? 'Motoboy'
+      : role === UserRole.PARTNER ? 'Parceiro' : 'Administrador';
+    return `Este e-mail já está cadastrado como ${type}. Utilize outro e-mail para criar uma conta diferente ou entre com sua conta existente.`;
+  }
+
   async syncCourierPresence(courierId: string) {
     const result = await reconcileCourierPresence(this.prisma, courierId);
     if (result && (result.changed || result.closed.length)) this.presenceEvents.emit('changed', result);
@@ -152,12 +159,12 @@ export class AuthService {
       const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
       if (!valid) return { valid: false, available: false };
 
-      const exists = await this.prisma.user.findUnique({
-        where: { email },
-        select: { id: true },
+      const exists = await this.prisma.user.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' } },
+        select: { id: true, role: true },
       });
 
-      return { valid: true, available: !exists };
+      return { valid: true, available: !exists, ...(exists ? { existingRole: exists.role } : {}) };
     }
 
     if (field === 'phone') {
@@ -379,18 +386,19 @@ export class AuthService {
     const existingIdentity = await this.prisma.user.findFirst({
       where: {
         OR: [
-          { email },
+          { email: { equals: email, mode: 'insensitive' } },
           ...(normalizedPhone ? [{ phone: { in: normalizedPhone.aliases } }] : []),
         ],
       },
       select: {
         email: true,
         phone: true,
+        role: true,
       },
     });
 
-    if (existingIdentity?.email === email) {
-      throw new ConflictException('E-mail já cadastrado');
+    if (existingIdentity?.email.trim().toLowerCase() === email) {
+      throw new ConflictException(this.existingAccountMessage(existingIdentity.role));
     }
 
     if (normalizedPhone && existingIdentity?.phone && normalizedPhone.aliases.includes(existingIdentity.phone)) {
@@ -511,6 +519,17 @@ export class AuthService {
               }
             : undefined,
       },
+    }).catch(async (error: unknown) => {
+      // If a concurrent registration wins the unique constraint, still return
+      // a friendly role-specific conflict rather than a raw database error.
+      if ((error as { code?: string })?.code !== 'P2002') throw error;
+      const existing = await this.prisma.user.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' } },
+        select: { role: true },
+      });
+      throw new ConflictException(existing
+        ? this.existingAccountMessage(existing.role)
+        : 'Este e-mail ou telefone já está cadastrado. Confira seus dados.');
     });
 
     return this.publicUser(user);
@@ -656,10 +675,11 @@ export class AuthService {
         passwordHash: true,
         role: true,
         status: true,
+        adminDeletedAt: true,
       },
     });
 
-    if (!user || !this.verifyPassword(data.password, user.passwordHash)) {
+    if (!user || user.adminDeletedAt || !this.verifyPassword(data.password, user.passwordHash)) {
       throw new UnauthorizedException('E-mail ou senha inválidos');
     }
 
@@ -714,6 +734,7 @@ export class AuthService {
             phone: true,
             role: true,
             status: true,
+            adminDeletedAt: true,
           },
         },
       },
@@ -727,6 +748,9 @@ export class AuthService {
       throw new UnauthorizedException('Sessão inválida ou expirada');
     }
 
+    if (session.user.adminDeletedAt) {
+      throw new UnauthorizedException('Conta excluída pela administração');
+    }
     if (session.user.status !== UserStatus.ACTIVE && !(accountAccess && session.user.role === UserRole.COURIER)) {
       throw new ForbiddenException('Conta restrita. Consulte as orientações na sua conta.');
     }
@@ -769,6 +793,7 @@ export class AuthService {
             phone: true,
             role: true,
             status: true,
+            adminDeletedAt: true,
           },
         },
       },
@@ -783,6 +808,9 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token inválido ou expirado');
     }
 
+    if (session.user.adminDeletedAt) {
+      throw new UnauthorizedException('Conta excluída pela administração');
+    }
     if (session.user.status !== UserStatus.ACTIVE && session.user.role !== UserRole.COURIER) {
       throw new UnauthorizedException('Conta indisponível');
     }

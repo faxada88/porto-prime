@@ -126,6 +126,8 @@ model User {
   passwordHash String
   role         UserRole
   status       UserStatus @default(ACTIVE)
+  adminDeletedAt DateTime?
+  adminDeletedBy String?
 
   customerProfile CustomerProfile?
   courierProfile  CourierProfile?
@@ -147,6 +149,7 @@ model User {
 
   @@index([role])
   @@index([status])
+  @@index([adminDeletedAt])
 }
 
 model CustomerProfile {

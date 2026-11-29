@@ -771,7 +771,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     : field == 'cnpj'
                         ? 'Este CNPJ já possui cadastro'
                         : field == 'email'
-                            ? 'Este e-mail já está cadastrado'
+                            ? 'Este e-mail já está cadastrado como ${switch (result['existingRole']) { 'CUSTOMER' => 'Cliente', 'COURIER' => 'Motoboy', 'PARTNER' => 'Parceiro', 'ADMIN' => 'Administrador', _ => 'usuário' }}'
                             : 'Este telefone já está cadastrado');
 
         setState(() {
@@ -847,6 +847,10 @@ class _RegistrationPageState extends State<RegistrationPage> {
       await _showInfo('Confira o CEP','Informe um CEP válido de Porto Seguro e aguarde a validação.',AppIcons.mapPin);return;
     }
     if(checking.values.any((v)=>v)){await _showInfo('Verificando dados','Aguarde a conclusão das validações antes de continuar.',AppIcons.hourglass_top_rounded);return;}
+    if (remoteError['email']?.isNotEmpty == true) {
+      await _showRegistrationError(remoteError['email']!);
+      return;
+    }
     if(remoteError.values.any((v)=>v?.isNotEmpty ?? false))return;
     if(courier&&step==3&&(ctl('vehicleType').text.isEmpty||ctl('vehicleBrand').text.isEmpty||ctl('vehicleModel').text.isEmpty)){await _showInfo('Complete o veículo','Selecione tipo, marca e modelo antes de continuar.',AppIcons.two_wheeler_rounded);return;}
     if (step < groups.length - 1) {
@@ -1000,16 +1004,27 @@ class _RegistrationPageState extends State<RegistrationPage> {
     final duplicate = lower.contains('cadastrad') ||
         lower.contains('unique') ||
         lower.contains('duplic');
+    final existingRole = lower.contains('como cliente')
+        ? 'Cliente'
+        : lower.contains('como motoboy')
+            ? 'Motoboy'
+            : lower.contains('como parceiro')
+                ? 'Parceiro'
+                : lower.contains('como administrador')
+                    ? 'Administrador'
+                    : null;
 
     final dialogTitle = phone && duplicate
         ? 'Telefone já cadastrado'
         : email && duplicate
-            ? 'E-mail já cadastrado'
+            ? existingRole == null
+                ? 'Este e-mail já tem uma conta'
+                : 'Você já tem uma conta como $existingRole'
             : 'Não foi possível criar sua conta';
     final message = phone && duplicate
         ? 'Este número já está vinculado a uma conta Porto Prime. Use outro celular ou entre com a conta existente.'
         : email && duplicate
-            ? 'Este e-mail já está vinculado a uma conta Porto Prime. Use outro endereço ou entre com a conta existente.'
+            ? 'Este e-mail já está vinculado ${existingRole == null ? 'a uma conta Porto Prime' : 'ao perfil $existingRole'}. Para criar outro cadastro, use um e-mail diferente. Você também pode entrar na sua conta existente.'
             : raw;
 
     await showDialog<void>(
@@ -1071,9 +1086,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                   ),
-                  child: const PrimeText(
-                    'Corrigir meus dados',
-                    style: TextStyle(fontWeight: AppFontWeight.display),
+                  child: PrimeText(
+                    email && duplicate ? 'Usar outro e-mail' : 'Corrigir meus dados',
+                    style: const TextStyle(fontWeight: AppFontWeight.display),
                   ),
                 ),
               ),

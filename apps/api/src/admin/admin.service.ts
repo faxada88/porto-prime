@@ -45,7 +45,7 @@ export class AdminService {
   async dashboard(authorization?: string) {
     await this.requireAdmin(authorization);
     const [users, products, orders, onlineCouriers, paid] = await Promise.all([
-      this.prisma.user.count(),
+      this.prisma.user.count({ where: { adminDeletedAt: null } }),
       this.prisma.product.count({ where: { active: true } }),
       this.prisma.order.count({where:{adminDeletedAt:null,paymentStatus:{in:[PaymentStatus.PAID,PaymentStatus.PARTIALLY_REFUNDED,PaymentStatus.REFUNDED]}}}),
       (this.prisma as any).courierProfile.count({
@@ -75,6 +75,7 @@ export class AdminService {
     return this.prisma.user.findMany({
       where: {
         status: UserStatus.PENDING,
+        adminDeletedAt: null,
         role: { in: [UserRole.COURIER, UserRole.PARTNER] },
       },
       select: {
@@ -95,7 +96,10 @@ export class AdminService {
   async couriers(authorization?: string, onlyPending=false) {
     await this.requireAdmin(authorization);
     return (this.prisma as any).courierProfile.findMany({
-      ...(onlyPending?{where:{OR:[{approvalStatus:CourierStatus.PENDING},{user:{is:{status:UserStatus.PENDING}}}]}}:{}),
+      where: { AND: [
+        { user: { is: { adminDeletedAt: null } } },
+        ...(onlyPending ? [{ OR: [{ approvalStatus: CourierStatus.PENDING }, { user: { is: { status: UserStatus.PENDING } } }] }] : []),
+      ] },
       include: {
         user: {
           select: {
@@ -118,7 +122,7 @@ export class AdminService {
     if(!Number.isInteger(page)||page<1||page>100000||![25,50,100].includes(size)||q.length>100)throw new BadRequestException('Filtros de pesquisa inválidos');
     const status=query.status||'ALL', online=query.online||'ALL';
     if(!['ALL',...Object.values(UserStatus)].includes(status)||!['ALL','ONLINE','OFFLINE'].includes(online))throw new BadRequestException('Status de pesquisa inválido');
-    const and:any[]=[];
+    const and:any[]=[{user:{is:{adminDeletedAt:null}}}];
     if(status!=='ALL')and.push({user:{is:{status}}});
     if(online!=='ALL')and.push({isOnline:online==='ONLINE'});
     if(q){const digits=q.replace(/\D/g,'');const or:any[]=[{document:{contains:q}},{vehiclePlate:{contains:q,mode:'insensitive'}},{user:{is:{OR:['name','email','phone'].map(k=>({[k]:{contains:q,mode:'insensitive'}}))}}}];if(digits.length>=3)or.push({document:{contains:digits}},{user:{is:{phone:{contains:digits}}}});and.push({OR:or});}
@@ -127,7 +131,9 @@ export class AdminService {
     const totalPages=Math.max(1,Math.ceil(count/size)), currentPage=Math.min(page,totalPages);
     const [rows,total,onlineCount,pendingCount]=await Promise.all([
       this.prisma.courierProfile.findMany({where,skip:(currentPage-1)*size,take:size,orderBy:[{createdAt:'desc'},{id:'desc'}],select:{id:true,userId:true,document:true,approvalStatus:true,isOnline:true,vehicleBrand:true,vehicleModel:true,vehiclePlate:true,createdAt:true,updatedAt:true,user:{select:{id:true,name:true,email:true,phone:true,status:true,createdAt:true}},_count:{select:{requirements:{where:{status:{not:'RESOLVED'}}}}}}}),
-      this.prisma.courierProfile.count(),this.prisma.courierProfile.count({where:{isOnline:true}}),this.prisma.courierProfile.count({where:{approvalStatus:CourierStatus.PENDING}}),
+      this.prisma.courierProfile.count({where:{user:{is:{adminDeletedAt:null}}}}),
+      this.prisma.courierProfile.count({where:{isOnline:true,user:{is:{adminDeletedAt:null}}}}),
+      this.prisma.courierProfile.count({where:{approvalStatus:CourierStatus.PENDING,user:{is:{adminDeletedAt:null}}}}),
     ]);
     return {rows,totalMatches:count,page:currentPage,size,totalPages,summary:{total,online:onlineCount,offline:total-onlineCount,pending:pendingCount}};
   }
@@ -254,8 +260,9 @@ export class AdminService {
 
   async users(authorization?: string, compactCouriers=false) {
     await this.requireAdmin(authorization);
-    if(compactCouriers)return this.prisma.user.findMany({select:{id:true,name:true,email:true,phone:true,role:true,status:true,createdAt:true,customerProfile:true,partnerProfile:true,courierProfile:{select:{id:true,document:true,approvalStatus:true,isOnline:true,vehicleModel:true,vehiclePlate:true}},_count:{select:{orders:{where:{paymentStatus: { in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.REFUNDED] }}}}}},orderBy:{createdAt:'desc'}});
+    if(compactCouriers)return this.prisma.user.findMany({where:{adminDeletedAt:null},select:{id:true,name:true,email:true,phone:true,role:true,status:true,createdAt:true,customerProfile:true,partnerProfile:true,courierProfile:{select:{id:true,document:true,approvalStatus:true,isOnline:true,vehicleModel:true,vehiclePlate:true}},_count:{select:{orders:{where:{paymentStatus: { in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED, PaymentStatus.REFUNDED] }}}}}},orderBy:{createdAt:'desc'}});
     return this.prisma.user.findMany({
+      where: {adminDeletedAt: null},
       include: {
         customerProfile: true,
         courierProfile: true,
@@ -327,6 +334,7 @@ export class AdminService {
       include: { courierProfile: true },
     });
     if (!user) throw new NotFoundException('Usuário não encontrado');
+    if (user.adminDeletedAt) throw new BadRequestException('Cadastro excluído. Não é possível reativá-lo.');
 
     if (status === 'ACTIVE' && (user.role===UserRole.COURIER||user.role===UserRole.PARTNER)) {
       return this.approve(userId, authorization);
@@ -385,76 +393,61 @@ export class AdminService {
 
   private async removeUser(userId: string, adminId: string) {
     if (adminId === userId) {
-      throw new BadRequestException(
-        'O administrador não pode excluir a própria conta',
-      );
+      throw new BadRequestException('O administrador não pode excluir a própria conta');
     }
-
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      include: {
-        courierProfile: true,
-        _count: { select: { orders: true } },
-      },
+      include: { courierProfile: true },
     });
     if (!user) throw new NotFoundException('Usuário não encontrado');
-
     if (user.role === UserRole.ADMIN) {
-      throw new BadRequestException(
-        'Contas administrativas não podem ser excluídas por esta ação',
-      );
+      throw new BadRequestException('Contas administrativas não podem ser excluídas');
+    }
+    if (user.adminDeletedAt) {
+      return { id: user.id, name: user.name, role: user.role };
     }
 
-    if (user.role === UserRole.CUSTOMER && user._count.orders > 0) {
-      throw new BadRequestException(
-        'Cliente possui histórico de pedidos e não pode ser excluído',
-      );
-    }
-
-    if (user.courierProfile) {
-      const courierId = user.courierProfile.id;
-      const activeDeliveries = await this.prisma.order.count({
+    // Preserve linked orders, Stripe refunds, Pix/Asaas transfers and ledgers.
+    // Removal from the Admin is a restricted, audited logical deletion.
+    await this.prisma.$transaction(async (tx) => {
+      const activeOrders = await tx.order.count({
         where: {
-          courierId,
-          status: {
-            notIn: [OrderStatus.DELIVERED, OrderStatus.CANCELED],
-          },
+          adminDeletedAt: null,
+          status: { notIn: [OrderStatus.DELIVERED, OrderStatus.CANCELED] },
+          OR: user.courierProfile
+            ? [{ customerId: userId }, { courierId: user.courierProfile.id }]
+            : [{ customerId: userId }],
         },
       });
-      if (activeDeliveries > 0) {
+      if (activeOrders) {
         throw new BadRequestException(
-          'Motoboy possui entrega ativa e não pode ser excluído',
+          'Existem pedidos ou entregas em andamento. Conclua ou cancele antes de excluir este cadastro.',
         );
       }
 
-      await this.prisma.$transaction(async (tx) => {
-        await tx.order.updateMany({
-          where: { courierId },
-          data: { courierId: null },
-        });
-        await tx.courierLedgerEntry.deleteMany({
-          where: { courierId },
-        });
-        await tx.withdrawal.deleteMany({
-          where: { courierId },
-        });
-        await (tx as any).deliveryOffer.deleteMany({
-          where: { courierId },
-        });
-        await (tx as any).courierDevicePresence.deleteMany({
-          where: { courierId },
-        });
-        await tx.user.delete({ where: { id: userId } });
+      const removed = await tx.user.updateMany({
+        where: { id: userId, adminDeletedAt: null },
+        data: {
+          adminDeletedAt: new Date(),
+          adminDeletedBy: adminId,
+          status: UserStatus.BLOCKED,
+        },
       });
-    } else {
-      await this.prisma.user.delete({ where: { id: userId } });
-    }
+      if (!removed.count) return;
 
-    return {
-      id: user.id,
-      name: user.name,
-      role: user.role,
-    };
+      await tx.authSession.deleteMany({ where: { userId } });
+      await tx.passwordResetToken.deleteMany({ where: { userId } });
+      if (user.courierProfile) {
+        await tx.courierProfile.update({
+          where: { id: user.courierProfile.id },
+          data: { isOnline: false, presenceStatus: 'OFFLINE', availableSince: null },
+        });
+      }
+    }, { isolationLevel: 'Serializable' });
+
+    this.realtime.emitToUser(userId, 'session.revoked', { reason: 'ACCOUNT_REMOVED' });
+    this.realtime.emitToRole('ADMIN', 'user.admin.deleted', { id: userId });
+    return { id: user.id, name: user.name, role: user.role };
   }
 
   async deleteUser(userId: string, authorization?: string) {
@@ -506,6 +499,7 @@ export class AdminService {
       include: { courierProfile: true, partnerProfile: true },
     });
     if (!user) throw new NotFoundException('Usuário não encontrado');
+    if (user.adminDeletedAt) throw new BadRequestException('Cadastro excluído. Não é possível aprová-lo.');
 
     const result = await this.prisma.$transaction(async (tx) => {
       if (user.role === UserRole.COURIER && user.courierProfile) {
@@ -894,7 +888,7 @@ export class AdminService {
     const result = await this.prisma.$transaction(async (tx) => {
       // Updating the order first serializes deletion against offer acceptance/finalization.
       const changed = await tx.order.updateMany({
-        where: { id: orderId, adminDeletedAt: null, cancellation:{isNot:{returnStatus:{in:['REQUIRED','IN_TRANSIT','ARRIVED']}}} },
+        where: { id: orderId, adminDeletedAt: null },
         data: { adminDeletedAt: new Date(), adminDeletedBy: administratorId },
       });
       const order = await tx.order.findUnique({where:{id:orderId},include:{customer:{select:{name:true}},cancellation:true}});
