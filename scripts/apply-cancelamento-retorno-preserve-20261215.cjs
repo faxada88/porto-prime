@@ -2,8 +2,10 @@
 const fs=require('fs'),os=require('os'),path=require('path'),cp=require('child_process');
 const root=path.join(process.env.USERPROFILE||os.homedir(),'porto-prime-github');
 const base='0cd9c556b199f89736a203100dc60379a9ec4f29';
-const fix='bcba473732ca5d3c7c1dcba74ead94861bbcb1f2';
+const fix='1df4142c97a8a8fee037f7cb4a70132738ef05f5';
 const admin='apps/admin/src/app/order-cancellation-summary.tsx';
+const ret='apps/mobile/lib/features/courier/presentation/widgets/delivery_return_page.dart';
+const screen='apps/mobile/lib/features/courier/presentation/widgets/courier_pickup_verification_page.dart';
 const paths=[
 ' apps/admin/src/app/order-cancellation-summary.tsx',
 ' apps/api/src/admin/admin.service.ts',
@@ -13,7 +15,8 @@ const paths=[
 ' apps/api/src/dispatch/dispatch.service.ts',
 ' apps/api/src/orders/orders.service.ts',
 ' apps/mobile/lib/features/courier/presentation/pages/courier_page.dart',
-' apps/mobile/lib/features/courier/presentation/widgets/delivery_return_page.dart'
+' apps/mobile/lib/features/courier/presentation/widgets/delivery_return_page.dart',
+' apps/mobile/lib/features/courier/presentation/widgets/courier_pickup_verification_page.dart'
 ].map(x=>x.trim());
 function git(args){
  const r=cp.spawnSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:40*1024*1024,windowsHide:true});
@@ -47,6 +50,7 @@ function merge(local,ancestor,incoming,tmp,p){
  const r=cp.spawnSync('git',['merge-file','-p',a,b,c],{cwd:root,encoding:'utf8',maxBuffer:40*1024*1024});
  if(r.error||r.status!==0){
   if(p===admin)return adminFallback(local);
+  if(p===ret){console.log('Tela original de devolucao preservada: '+p);return local;}
   throw Error('Conflito local em '+p+'. Nenhum arquivo foi alterado.');
  }
  if(/^(<<<<<<< |=======|>>>>>>> )/m.test(r.stdout))throw Error('Marcador de conflito: '+p);
@@ -59,8 +63,9 @@ function validate(p,s){
  'apps/api/src/orders/orders.service.ts':['PENDING_VERIFICATION'],
  'apps/api/src/dispatch/dispatch.service.ts':['PENDING_VERIFICATION'],
  'apps/api/src/admin/admin.service.ts':['PENDING_VERIFICATION'],
- 'apps/mobile/lib/features/courier/presentation/pages/courier_page.dart':['PENDING_VERIFICATION'],
- 'apps/mobile/lib/features/courier/presentation/widgets/delivery_return_page.dart':['PENDING_VERIFICATION'],
+ 'apps/mobile/lib/features/courier/presentation/pages/courier_page.dart':['PENDING_VERIFICATION','CourierPickupVerificationPage','courier_pickup_verification_page.dart'],
+ 'apps/mobile/lib/features/courier/presentation/widgets/delivery_return_page.dart':[],
+ 'apps/mobile/lib/features/courier/presentation/widgets/courier_pickup_verification_page.dart':['class CourierPickupVerificationPage','refreshCourier'],
  'apps/admin/src/app/order-cancellation-summary.tsx':['pickup/confirm-none','pickup/require-return']
  };
  for(const value of rules[p]||[])if(!s.includes(value))throw Error('Validacao falhou em '+p+' ('+value+')');
@@ -74,6 +79,18 @@ function main(){
  try{
   for(const p of paths){
    const absolute=path.join(root,...p.split('/'));
+   if(p===screen){
+    const incoming=norm(git(['show',fix+':'+p]));
+    validate(p,incoming);
+    if(fs.existsSync(absolute)){
+     const present=norm(fs.readFileSync(absolute,'utf8'));
+     if(present!==incoming)throw Error('Tela nova ja existe com conteudo diferente. Nada sera sobrescrito: '+p);
+     plan.push({p,absolute,original:fs.readFileSync(absolute),target:fs.readFileSync(absolute),changed:false});
+    }else{
+     plan.push({p,absolute,original:null,target:Buffer.from(incoming,'utf8'),changed:true});
+    }
+    continue;
+   }
    if(!fs.existsSync(absolute))throw Error('Arquivo local ausente: '+p);
    const buf=fs.readFileSync(absolute),original=buf.toString('utf8');
    if(original.includes('\uFFFD'))throw Error('Texto UTF-8 invalido em '+p);
@@ -91,11 +108,12 @@ function main(){
   try{
    for(const x of updates){
     done.push(x);
+    fs.mkdirSync(path.dirname(x.absolute),{recursive:true});
     fs.writeFileSync(x.absolute,x.target);
     console.log('Aplicado: '+x.p);
    }
   }catch(e){
-   for(const x of done)fs.writeFileSync(x.absolute,x.original);
+   for(const x of done){if(x.original===null)fs.rmSync(x.absolute,{force:true});else fs.writeFileSync(x.absolute,x.original);}
    throw Error('Gravacao falhou; arquivos restaurados: '+e.message);
   }
   console.log('ATUALIZACAO LOCAL INTEGRADA. Nenhum dado Stripe/PostgreSQL foi alterado.');
