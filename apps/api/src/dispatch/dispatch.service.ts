@@ -233,7 +233,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
         user: { status: 'ACTIVE' },
         deliveries: {
           none: {
-            OR:[{status:{notIn:['DELIVERED','CANCELED']}},{cancellation:{is:{returnStatus:{in:['REQUIRED','IN_TRANSIT','ARRIVED']}}}}],
+            OR:[{status:{notIn:['DELIVERED','CANCELED']}},{cancellation:{is:{returnStatus:{in:['PENDING_VERIFICATION','REQUIRED','IN_TRANSIT','ARRIVED']}}}}],
           },
         },
       },
@@ -336,7 +336,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
                 user: { status: 'ACTIVE' },
                 devicePresences: { some: liveDeviceWhere() },
                 deliveryOffers: { none: { status: 'PENDING', expiresAt: { gt: new Date() } } },
-                deliveries: { none: { OR: [{status: {notIn: ['DELIVERED', 'CANCELED']}}, {cancellation: {is: {returnStatus: {in: ['REQUIRED', 'IN_TRANSIT', 'ARRIVED']}}}}] } },
+                deliveries: { none: { OR: [{status: {notIn: ['DELIVERED', 'CANCELED']}}, {cancellation: {is: {returnStatus: {in: ['PENDING_VERIFICATION', 'REQUIRED', 'IN_TRANSIT', 'ARRIVED']}}}}] } },
                 lastHeartbeatAt: { gte: heartbeatCutoff },
               },
               data: {
@@ -532,7 +532,7 @@ export class DispatchService implements OnModuleInit, OnModuleDestroy {
         if (existing && !existing.adminDeletedAt && existing.courierId === courierId &&
             !['DELIVERED', 'CANCELED'].includes(existing.status)) return existing;
         await tx.$queryRawUnsafe('SELECT "id" FROM "CourierProfile" WHERE "id" = $1 FOR UPDATE', courierId);
-        const eligible = await tx.courierProfile.findFirst({ where: { id: courierId, userId, isOnline: true, approvalStatus: 'APPROVED', user: { status: 'ACTIVE' }, devicePresences: { some: liveDeviceWhere(now) }, deliveries: {none: {OR: [{status: {notIn: ['DELIVERED', 'CANCELED']}}, {cancellation: {is: {returnStatus: {in: ['REQUIRED', 'IN_TRANSIT', 'ARRIVED']}}}}]}} } });
+        const eligible = await tx.courierProfile.findFirst({ where: { id: courierId, userId, isOnline: true, approvalStatus: 'APPROVED', user: { status: 'ACTIVE' }, devicePresences: { some: liveDeviceWhere(now) }, deliveries: {none: {OR: [{status: {notIn: ['DELIVERED', 'CANCELED']}}, {cancellation: {is: {returnStatus: {in: ['PENDING_VERIFICATION', 'REQUIRED', 'IN_TRANSIT', 'ARRIVED']}}}}]}} } });
         if (!eligible) throw new ConflictException('Você está indisponível para novas entregas. Atualize sua conta.');
         const offer = await tx.deliveryOffer.findFirst({
           where: {

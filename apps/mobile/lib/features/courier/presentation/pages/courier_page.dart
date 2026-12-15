@@ -767,7 +767,7 @@ class _CourierPageState extends State<CourierPage> {
       final current = state.courierDelivery == null ? null
         : Map<String, dynamic>.from(state.courierDelivery!);
       if (current?['cancellation'] is Map &&
-          ['REQUIRED', 'IN_TRANSIT', 'ARRIVED'].contains(current!['cancellation']['returnStatus'])) {
+          ['PENDING_VERIFICATION', 'REQUIRED', 'IN_TRANSIT', 'ARRIVED'].contains(current!['cancellation']['returnStatus'])) {
         return DeliveryReturnPage(order: current);
       }
       final offers = state.courierOffers.whereType<Map>()

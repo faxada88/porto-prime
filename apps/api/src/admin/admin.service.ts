@@ -892,7 +892,7 @@ export class AdminService {
         data: { adminDeletedAt: new Date(), adminDeletedBy: administratorId },
       });
       const order = await tx.order.findUnique({where:{id:orderId},include:{customer:{select:{name:true}},cancellation:true}});
-      if(order?.cancellation&&['REQUIRED','IN_TRANSIT','ARRIVED'].includes(order.cancellation.returnStatus))throw new BadRequestException('Confirme o recebimento dos produtos antes de remover este pedido em devolução');
+      if(order?.cancellation&&['PENDING_VERIFICATION','REQUIRED','IN_TRANSIT','ARRIVED'].includes(order.cancellation.returnStatus))throw new BadRequestException('Confirme o recebimento dos produtos antes de remover este pedido em devolução');
       if (!order) throw new NotFoundException('Pedido não encontrado');
       if (!changed.count) return {order,changed:false,couriers:[] as string[]};
       const offers=await tx.deliveryOffer.findMany({where:{orderId,status:'PENDING'},select:{courierId:true}});

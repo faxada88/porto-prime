@@ -31,8 +31,8 @@ export class OrderCancellationService implements OnModuleInit,OnModuleDestroy {
    if(cents(input.expectedFee)!==cents(amounts.fee)||cents(input.expectedCashRefund)!==cents(amounts.cashRefund)||cents(input.expectedCreditRefund)!==cents(amounts.creditRefund))throw new ConflictException('Os valores foram atualizados. Revise o cancelamento antes de confirmar');
    if(amounts.cashRefund>0&&!order.stripePaymentIntentId)throw new ConflictException('A loja precisa verificar a referência do pagamento antes deste cancelamento');
    const offers=await tx.deliveryOffer.findMany({where:{orderId:id,status:'PENDING'},select:{courierId:true}});
-   const record=await tx.orderCancellation.create({data:{orderId:id,customerId:u.id,courierId:order.courierId,paymentIntentId:order.stripePaymentIntentId,reason:input.reason,returnStatus:order.courierId&&['PICKED_UP','OUT_FOR_DELIVERY'].includes(order.status)?'REQUIRED':'NOT_REQUIRED',...amounts}});
-   if(record.returnStatus==='REQUIRED')await tx.courierProfile.update({where:{id:record.courierId},data:{presenceStatus:'DELIVERING'}});
+   const record=await tx.orderCancellation.create({data:{orderId:id,customerId:u.id,courierId:order.courierId,paymentIntentId:order.stripePaymentIntentId,reason:input.reason,returnStatus:order.courierId&&['PICKED_UP','OUT_FOR_DELIVERY'].includes(order.status)?'REQUIRED':order.courierId&&cents(amounts.fee)>0?'PENDING_VERIFICATION':'NOT_REQUIRED',...amounts}});
+   if(['REQUIRED','PENDING_VERIFICATION'].includes(record.returnStatus))await tx.courierProfile.update({where:{id:record.courierId},data:{presenceStatus:'DELIVERING'}});
    await this.restoreCredit(tx,record);
    await this.payCourierFee(tx,record);
    await tx.deliveryOffer.updateMany({where:{orderId:id,status:'PENDING'},data:{status:'CANCELED',respondedAt:new Date(),canceledAt:new Date()}});
@@ -45,14 +45,14 @@ export class OrderCancellationService implements OnModuleInit,OnModuleDestroy {
    this.realtime.emitToCourier(courierId,'delivery.offer.closed',{orderId:id,reason:'Pedido cancelado pelo cliente'});
    try{await this.release(courierId);}catch{this.logger.warn('Cancelamento registrado; disponibilidade será verificada novamente.');}
   }
-  try{if(cents(result.record.fee)>0&&result.record.courierId){const courier=await this.db.courierProfile.findUnique({where:{id:result.record.courierId},select:{userId:true}});if(courier)this.realtime.emitToUser(courier.userId,'wallet.updated',{orderId:id});this.realtime.emitToRole('ADMIN','wallet.updated',{courierId:result.record.courierId});}}catch{this.logger.warn('Crédito registrado; atualização de carteira será recuperada na próxima consulta.');}
+  // A taxa só entra na carteira após a verificação administrativa ou devolução confirmada.
   void this.process(result.record.id).catch(()=>this.logger.warn('Cancelamento registrado; devolução será verificada novamente.'));
   return result.record;
  }
  private async payCourierFee(tx:any,record:any){
-  if(cents(record.fee)===0||!record.courierId||!['NOT_REQUIRED','CONFIRMED'].includes(record.returnStatus))return;
+  if(cents(record.fee)===0||!record.courierId||!['NO_PICKUP_CONFIRMED','CONFIRMED'].includes(record.returnStatus))return;
   const key='cancel:'+record.id+':courier';
-  await tx.courierLedgerEntry.upsert({where:{idempotencyKey:key},create:{courierId:record.courierId,orderId:record.orderId,type:'ADJUSTMENT_CREDIT',amount:record.fee,description:(record.returnStatus==='CONFIRMED'?'Retorno confirmado':'Taxa de cancelamento')+' · pedido #'+record.orderId.slice(-8).toUpperCase(),idempotencyKey:key,metadata:{kind:'ORDER_CANCELLATION',cancellationId:record.id}},update:{}});
+  await tx.courierLedgerEntry.upsert({where:{idempotencyKey:key},create:{courierId:record.courierId,orderId:record.orderId,type:'ADJUSTMENT_CREDIT',amount:record.fee,description:(record.returnStatus==='CONFIRMED'?'Retorno confirmado':'Retirada não realizada confirmada')+' · pedido #'+record.orderId.slice(-8).toUpperCase(),idempotencyKey:key,metadata:{kind:'ORDER_CANCELLATION',cancellationId:record.id}},update:{}});
  }
  private async restoreCredit(tx:any,record:any){
   if(cents(record.creditRefund)===0)return;
@@ -66,7 +66,7 @@ export class OrderCancellationService implements OnModuleInit,OnModuleDestroy {
  private async release(courierId:string){
   await this.db.$transaction(async tx=>{
    await tx.$queryRaw`SELECT "id" FROM "CourierProfile" WHERE "id"=${courierId} FOR UPDATE`;
-   const returning=await tx.orderCancellation.findFirst({where:{courierId,returnStatus:{in:['REQUIRED','IN_TRANSIT','ARRIVED']}},select:{id:true}});
+   const returning=await tx.orderCancellation.findFirst({where:{courierId,returnStatus:{in:['PENDING_VERIFICATION','REQUIRED','IN_TRANSIT','ARRIVED']}},select:{id:true}});
    if(returning)return;
    const active=await tx.order.findFirst({where:{courierId,adminDeletedAt:null,status:{notIn:['DELIVERED','CANCELED']}},select:{id:true}});
    const offered=await tx.deliveryOffer.findFirst({where:{courierId,status:'PENDING',expiresAt:{gt:new Date()}},select:{id:true}});
@@ -106,8 +106,37 @@ export class OrderCancellationService implements OnModuleInit,OnModuleDestroy {
     await tx.order.update({where:{id:current.orderId},data:{refundedTotal:{increment:current.cashRefund},paymentStatus:cents(current.fee)>0||pending>0?'PARTIALLY_REFUNDED':'REFUNDED'}});
     await tx.orderCancellation.update({where:{id},data:{status:'COMPLETED',completedAt:new Date(),lastError:null}});return true;
    });
-   if(settled){this.realtime.emitToUser(record.customerId,'customer.credit.updated',{orderId:record.orderId});if(record.courierId){const courier=await this.db.courierProfile.findUnique({where:{id:record.courierId},select:{userId:true}});if(courier)this.realtime.emitToUser(courier.userId,'wallet.updated',{orderId:record.orderId});this.realtime.emitToRole('ADMIN','wallet.updated',{courierId:record.courierId});}await this.notify(record.orderId);}
+   if(settled){this.realtime.emitToUser(record.customerId,'customer.credit.updated',{orderId:record.orderId});if(record.courierId&&['NO_PICKUP_CONFIRMED','CONFIRMED'].includes(record.returnStatus)){const courier=await this.db.courierProfile.findUnique({where:{id:record.courierId},select:{userId:true}});if(courier)this.realtime.emitToUser(courier.userId,'wallet.updated',{orderId:record.orderId});this.realtime.emitToRole('ADMIN','wallet.updated',{courierId:record.courierId});}await this.notify(record.orderId);}
   }finally{this.busy.delete(id);}
+ }
+
+ async reviewPickup(id:string,decision:'REQUIRED'|'NO_PICKUP_CONFIRMED',authorization?:string){
+  const user=await this.auth.authenticate(authorization);
+  if(user.role!=='ADMIN')throw new ForbiddenException('Conferência exclusiva da distribuidora');
+  const updated=await this.transaction(async tx=>{
+   await tx.$queryRawUnsafe('SELECT "id" FROM "OrderCancellation" WHERE "id"=$1 FOR UPDATE',id);
+   const record=await tx.orderCancellation.findUnique({where:{id}});
+   if(!record)throw new NotFoundException('Cancelamento não encontrado');
+   if(record.returnStatus===decision)return record;
+   if(record.returnStatus!=='PENDING_VERIFICATION')throw new ConflictException('A conferência já foi decidida. Atualize o pedido');
+   const order=await tx.order.findUnique({where:{id:record.orderId},select:{status:true,courierId:true}});
+   if(!order||order.status!=='CANCELED'||order.courierId!==record.courierId)throw new ConflictException('Pedido não está apto para conferência');
+   if(decision==='NO_PICKUP_CONFIRMED'){
+    const pickup=await tx.dispatchEvent.findFirst({where:{orderId:record.orderId,type:{in:['COURIER_PICKED_UP','OUT_FOR_DELIVERY','DELIVERED']}},select:{id:true}});
+    if(pickup)throw new ConflictException('Existe registro de retirada. Exija o retorno dos produtos');
+   }
+   const decided=await tx.orderCancellation.update({where:{id},data:{returnStatus:decision,...(decision==='NO_PICKUP_CONFIRMED'?{returnedAt:new Date(),returnConfirmedBy:user.id}:{})}});
+   if(decision==='NO_PICKUP_CONFIRMED')await this.payCourierFee(tx,decided);
+   return decided;
+  });
+  if(updated.courierId){
+   if(decision==='NO_PICKUP_CONFIRMED')await this.release(updated.courierId);
+   const courier=await this.db.courierProfile.findUnique({where:{id:updated.courierId},select:{userId:true}});
+   if(courier){this.realtime.emitToUser(courier.userId,'order.updated',{orderId:updated.orderId});if(decision==='NO_PICKUP_CONFIRMED')this.realtime.emitToUser(courier.userId,'wallet.updated',{orderId:updated.orderId});}
+   if(decision==='NO_PICKUP_CONFIRMED')this.realtime.emitToRole('ADMIN','wallet.updated',{courierId:updated.courierId});
+  }
+  await this.notify(updated.orderId);
+  return updated;
  }
  async returnStep(id:string,step:'IN_TRANSIT'|'ARRIVED'|'CONFIRMED',authorization?:string){
   const user=await this.auth.authenticate(authorization);
