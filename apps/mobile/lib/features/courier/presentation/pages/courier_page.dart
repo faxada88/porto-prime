@@ -6,6 +6,7 @@ import '../../../../core/tracking/courier_route_tracker.dart';
 import '../../../../core/tracking/courier_tracking_notice.dart';
 import '../../../../core/widgets/prime_brand.dart';
 import '../widgets/delivery_return_page.dart';
+import '../widgets/courier_pickup_verification_page.dart';
 import '../../../support/presentation/pages/delivery_chat_page.dart';
 import '../../../support/presentation/pages/support_page.dart';
 import 'dart:async';
@@ -767,7 +768,11 @@ class _CourierPageState extends State<CourierPage> {
       final current = state.courierDelivery == null ? null
         : Map<String, dynamic>.from(state.courierDelivery!);
       if (current?['cancellation'] is Map &&
-          ['PENDING_VERIFICATION', 'REQUIRED', 'IN_TRANSIT', 'ARRIVED'].contains(current!['cancellation']['returnStatus'])) {
+          current!['cancellation']['returnStatus'] == 'PENDING_VERIFICATION') {
+        return CourierPickupVerificationPage(order: current);
+      }
+      if (current?['cancellation'] is Map &&
+          ['REQUIRED', 'IN_TRANSIT', 'ARRIVED'].contains(current!['cancellation']['returnStatus'])) {
         return DeliveryReturnPage(order: current);
       }
       final offers = state.courierOffers.whereType<Map>()
