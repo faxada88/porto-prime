@@ -5,6 +5,7 @@ const base='0cd9c556b199f89736a203100dc60379a9ec4f29';
 const fix='1df4142c97a8a8fee037f7cb4a70132738ef05f5';
 const admin='apps/admin/src/app/order-cancellation-summary.tsx';
 const ret='apps/mobile/lib/features/courier/presentation/widgets/delivery_return_page.dart';
+const courier='apps/mobile/lib/features/courier/presentation/pages/courier_page.dart';
 const screen='apps/mobile/lib/features/courier/presentation/widgets/courier_pickup_verification_page.dart';
 const paths=[
 ' apps/admin/src/app/order-cancellation-summary.tsx',
@@ -41,6 +42,25 @@ function adminFallback(s){
  const i=out.lastIndexOf(end);if(i<0)throw Error('Fechamento do painel Admin nao identificado');
  return out.slice(0,i)+jsx+out.slice(i);
 }
+function courierFallback(s){
+ const route='return DeliveryReturnPage(order: current);';
+ const start="      if (current?['cancellation'] is Map &&";
+ const importAnchor="import '../widgets/delivery_return_page.dart';";
+ const importNew="import '../widgets/courier_pickup_verification_page.dart';";
+ if(!s.includes(route)||!s.includes(start)||!s.includes(importAnchor))throw Error('Pagina motoboy muito diferente da base. Nenhum arquivo alterado.');
+ let out=s;
+ if(!out.includes(importNew))out=out.replace(importAnchor,importAnchor+'\n'+importNew);
+ if(!out.includes('CourierPickupVerificationPage(order: current)')){
+  const verify=[
+   "      if (current?['cancellation'] is Map &&",
+   "          current!['cancellation']['returnStatus'] == 'PENDING_VERIFICATION') {",
+   "        return CourierPickupVerificationPage(order: current);",
+   "      }"
+  ].join('\n');
+  out=out.replace(start,verify+'\n'+start);
+ }
+ return out;
+}
 function merge(local,ancestor,incoming,tmp,p){
  if(local===incoming)return local;
  if(local===ancestor)return incoming;
@@ -50,6 +70,7 @@ function merge(local,ancestor,incoming,tmp,p){
  const r=cp.spawnSync('git',['merge-file','-p',a,b,c],{cwd:root,encoding:'utf8',maxBuffer:40*1024*1024});
  if(r.error||r.status!==0){
   if(p===admin)return adminFallback(local);
+  if(p===courier)return courierFallback(local);
   if(p===ret){console.log('Tela original de devolucao preservada: '+p);return local;}
   throw Error('Conflito local em '+p+'. Nenhum arquivo foi alterado.');
  }
