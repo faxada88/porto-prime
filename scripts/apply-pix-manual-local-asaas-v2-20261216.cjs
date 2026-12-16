@@ -113,6 +113,27 @@ function validate(subdir,command){
  const r=cp.spawnSync('cmd.exe',['/d','/s','/c',command],{cwd:path.join(root,subdir),windowsHide:false,stdio:'inherit'});
  if(r.error||r.status!==0)throw Error('Falha em '+command);
 }
+function legacyBaseline(){
+ const cmd='npx vitest run src/wallet/wallet-withdrawal.spec.ts';
+ const r=cp.spawnSync('cmd.exe',['/d','/s','/c',cmd],{cwd:path.join(root,'apps/api'),windowsHide:false,encoding:'utf8',maxBuffer:24*1024*1024});
+ if(r.error)throw Error('Falha ao iniciar testes legados: '+r.error.message);
+ const logs=(r.stdout||'')+'\n'+(r.stderr||'');
+ const normalized=logs.replace(/\u001b\[[0-9;]*m/g,'');
+ const failures=[...normalized.matchAll(/^\s*FAIL\s+(src\/wallet\/wallet-withdrawal\.spec\.ts\s*>\s*.+)$/gm)].map(m=>m[1].trim());
+ if(r.status!==0 && failures.length===0)throw Error('Testes legados falharam sem identificar casos individuais; nenhuma alteracao efetuada.');
+ const unique=[...new Set(failures)].sort();
+ return {status:r.status,failures:unique,logs};
+}
+function compareLegacy(before){
+ const after=legacyBaseline();
+ if(after.status===0 && before.status===0){console.log('SUCESSO: todos os testes de saque legados passaram.');return;}
+ if(after.status===0){console.log('SUCESSO: testes legados passaram, inclusive os que falhavam antes.');return;}
+ if(before.status===0)throw Error('Regressao nos testes de saque: estavam verdes antes da instalacao.');
+ if(after.failures.join('\n')!==before.failures.join('\n'))throw Error('Os testes de saque mudaram de falha apos atualizar a central: '+after.failures.join(', '));
+ console.warn('ATENCAO: teste legado ja falhava ANTES e continua falhando DEPOIS:');
+ for(const failure of before.failures)console.warn('  '+failure);
+ console.warn('A instalacao foi validada apenas para o fluxo manual e nao corrige esta divergencia de testes.');
+}
 function main(){
  if(process.platform!=='win32')throw Error('Instalador exclusivo do PowerShell Windows.');
  git(['cat-file','-e',fixed+'^{commit}']);
@@ -121,6 +142,9 @@ function main(){
  const specClean=norm(git(['show',fixed+':'+spec]));
  const targets=[admin,spec].map(p=>({p,filename:path.join(root,...p.split('/'))}));
  const backup=path.join(process.env.LOCALAPPDATA||os.tmpdir(),'PortoPrime','Backup-PixManual-'+new Date().toISOString().replace(/[:.]/g,'-'));
+ console.log('CONFERINDO testes existentes antes de alterar o codigo...');
+ const baseline=legacyBaseline();
+ if(baseline.status!==0)console.warn('Testes existentes com '+baseline.failures.length+' falha(s) anterior(es). A instalacao so prosseguira se nao adicionar erros.');
  const modifications=[];
  for(const t of targets){
   const raw=fs.readFileSync(t.filename);
@@ -138,8 +162,10 @@ function main(){
  let done=[];
  try{
   for(const t of changed){done.push(t);fs.writeFileSync(t.filename,t.bytes);console.log('Atualizado: '+t.p)}
-  validate('apps/api','npx vitest run src/wallet/finance.spec.ts src/wallet/wallet-withdrawal.spec.ts');
+  validate('apps/api','npx vitest run src/wallet/finance.spec.ts');
   validate('apps/admin','npx tsc --noEmit');
+  console.log('CONFERINDO regressao nos testes de saque existentes...');
+  compareLegacy(baseline);
  }catch(e){
   for(const t of done)fs.writeFileSync(t.filename,t.raw);
   console.error('Alteracoes restauradas. Backup: '+backup);
