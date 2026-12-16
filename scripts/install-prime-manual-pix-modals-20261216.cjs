@@ -150,25 +150,36 @@ function editCourier(s){
  const start=s.indexOf('class _WithdrawalRow'),end=s.indexOf('class _HistoryRow',start);
  if(start<0||end<0)throw Error('Componente de saques alterado.');
  let section=s.slice(start,end);
- const target=[
- "                  PrimeText(",
- "                    _date(row['requestedAt']),",
- "                    style: const TextStyle(",
- "                      color: AppColors.muted,",
- "                      fontSize: AppFontSize.caption,",
- "                    ),",
- "                  ),"
- ].join('\n');
- const add=[
- "                  if ((row['courierMessage'] ?? '').toString().trim().isNotEmpty) ...[",
- "                    const SizedBox(height: 9),",
- "                    PrimeText(",
- "                      row['courierMessage'].toString(),",
- "                      style: const TextStyle(color: AppColors.oceanDeep, fontSize: 12, height: 1.5),",
- "                    ),",
- "                  ],"
- ].join('\n');
- if(!section.includes("row['courierMessage']"))section=replaceOnce(section,target,target+'\n'+add,'mensagem na lista de saques');
+ // Find the children list of the withdrawal summary Column, independent of spaces / font styles.
+ const column=section.search(/\bColumn\s*\(/);
+ if(column<0)throw Error('Coluna do item de saque nao encontrada.');
+ const candidate=/\bchildren\s*:\s*(?:<[\w,\s?]+>)?\s*\[/.exec(section.slice(column));
+ if(!candidate||candidate.index>1300)throw Error('Lista de informacoes do saque nao encontrada.');
+ const open=column+candidate.index+candidate[0].lastIndexOf('[');
+ let depth=0,quote='',escape=false,close=-1,lineComment=false,blockComment=false;
+ for(let i=open;i<section.length;i++){
+  const ch=section[i],next=section[i+1];
+  if(lineComment){if(ch==='\n')lineComment=false;continue;}
+  if(blockComment){if(ch==='*'&&next==='/'){blockComment=false;i++;}continue;}
+  if(quote){
+   if(escape){escape=false;continue;}
+   if(ch==='\\'){escape=true;continue;}
+   if(ch===quote)quote='';
+   continue;
+  }
+  if(ch==='/'&&next==='/'){lineComment=true;i++;continue;}
+  if(ch==='/'&&next==='*'){blockComment=true;i++;continue;}
+  if(ch==='"'||ch==="'"){quote=ch;continue;}
+  if(ch==='[')depth++;
+  if(ch===']'&&--depth===0){close=i;break;}
+ }
+ if(close<0)throw Error('Nao foi possivel fechar a lista de widgets de saque.');
+ if(!section.includes("row['courierMessage']")){
+  const previous=section.slice(open+1,close).trim();
+  const comma=previous&&!previous.endsWith(',')?',':'';
+  const insert="\n                  if ((row['courierMessage'] ?? '').toString().trim().isNotEmpty) ...[\n                    const SizedBox(height: 9),\n                    PrimeText(\n                      row['courierMessage'].toString(),\n                      style: const TextStyle(color: AppColors.oceanDeep, fontSize: 12, height: 1.5),\n                    ),\n                  ],\n";
+  section=section.slice(0,close)+comma+insert+section.slice(close);
+ }
  s=s.slice(0,start)+section+s.slice(end);
  s=s.replace("'PROCESSING' => 'EM PROCESSAMENTO'","'PROCESSING' => 'APROVADO - PIX PENDENTE'");
  return s;
