@@ -73,17 +73,27 @@ function editAdmin(ts,local,clean){
  if(s.includes(visiblePix)&&!s.includes('title="Copiar chave Pix deste saque"')){
   s=once(s,visiblePix,visiblePix+'<button type="button" className="secondary" title="Copiar chave Pix deste saque" aria-label="Copiar chave Pix deste saque" onClick={()=>copyPix(String(w.pixKey||\'\'))}>Copiar Pix</button>','copiar chave Pix');
  }
+ // JSX structure can be customized; insert guards into the actual operation form via the TSX AST.
+ const ui=[];
  if(!s.includes('Conferência do beneficiário:')){
-  const beneficiary='{operation===\'status\'&&<div className="financeFormHint"><b>Conferência do beneficiário:</b> {form.user?.name||\'Conta cadastrada\'} · {form.kind===\'PARTNER\'?\'Parceiro\':\'Motoboy\'} · <b>{brl(form.amount)}</b><p>Chave Pix desta solicitação: <strong>{String(form.pixKeyType||\'\')} · {String(form.pixKey||\'\')}</strong></p><button type="button" className="secondary" onClick={()=>copyPix(String(form.pixKey||\'\'))}>Copiar chave Pix</button></div>}';
-  s=once(s,'<label>Motivo obrigatório<textarea required',beneficiary+'<label>Motivo obrigatório<textarea required','verificacao do beneficiario');
+  ui.push('{operation===\'status\'&&<div className="financeFormHint"><b>Conferência do beneficiário:</b> {form.user?.name||\'Conta cadastrada\'} · {form.kind===\'PARTNER\'?\'Parceiro\':\'Motoboy\'} · <b>{brl(form.amount)}</b><p>Chave Pix da solicitação: <strong>{String(form.pixKeyType||\'\')} · {String(form.pixKey||\'\')}</strong></p><button type="button" className="secondary" onClick={()=>copyPix(String(form.pixKey||\'\'))}>Copiar chave Pix</button></div>}');
  }
  if(!s.includes('Aprovar reserva o saque para pagamento manual.')){
-  const hint='{operation===\'status\'&&form.nextStatus===\'PROCESSING\'&&<div className="financeFormHint">Aprovar reserva o saque para pagamento manual. Esta ação não envia Pix e não confirma o pagamento. Efetue o repasse pelo banco antes da etapa seguinte.</div>}';
-  s=once(s,"{operation==='status'&&form.nextStatus==='PAID'&&<>{field('reference'",hint+"{operation==='status'&&form.nextStatus==='PAID'&&<>{field('reference'",'aviso de aprovacao manual');
+  ui.push('{operation===\'status\'&&form.nextStatus===\'PROCESSING\'&&<div className="financeFormHint">Aprovar reserva o saque para pagamento manual. Esta ação não envia Pix e não confirma o pagamento. Realize o repasse no banco antes de marcar como pago.</div>}');
  }
  if(!s.includes('checked={bankTransferConfirmed}')){
-  const check="{operation==='status'&&form.nextStatus==='PAID'&&<label className=\"financeFormHint\"><input type=\"checkbox\" checked={bankTransferConfirmed} onChange={e=>setBankTransferConfirmed(e.target.checked)} required/> Confirmo que fiz o Pix no banco e conferi o beneficiário, a chave e o valor desta solicitação.</label>}";
-  s=once(s,'{formError&&<div className="error"',check+'{formError&&<div className="error"','confirmacao do pagamento');
+  ui.push('{operation===\'status\'&&form.nextStatus===\'PAID\'&&<label className="financeFormHint"><input type="checkbox" checked={bankTransferConfirmed} onChange={e=>setBankTransferConfirmed(e.target.checked)} required/> Confirmo que realizei o Pix no banco e conferi beneficiário, valor e chave Pix desta solicitação.</label>}');
+ }
+ if(ui.length){
+  const ast=astOf(ts,s),forms=[];
+  function visitForm(n){
+   if(ts.isJsxOpeningElement(n)&&n.tagName.getText(ast)==='form'&&/onSubmit\s*=\s*\{\s*submit\s*\}/.test(n.getText(ast)))forms.push(n);
+   ts.forEachChild(n,visitForm);
+  }
+  visitForm(ast);
+  if(forms.length!==1)throw Error('Nao encontrei formulario unico de operacao no Admin ('+forms.length+'). Nenhum arquivo alterado.');
+  const at=forms[0].end;
+  s=s.slice(0,at)+ui.join('')+s.slice(at);
  }
  // Keep other UI customizations as-is; only remove explicit provider-only UI blocks if compiler detects safely in future.
  const mandatory=['setBankTransferConfirmed(false)','checked={bankTransferConfirmed}','Conferência do beneficiário:','const copyPix=','Aprovar saque','Registrar Pix pago'];
