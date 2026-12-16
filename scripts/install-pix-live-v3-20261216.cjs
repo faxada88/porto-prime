@@ -176,21 +176,22 @@ function verify(command,folder,flutter=false){
  }else if(r.status!==0)throw Error('Falha no TypeScript Admin.');
 }
 function preflightDartSyntax(filename,bytes){
- const temp=path.join(os.tmpdir(),'porto-prime-preflight-'+process.pid+'.dart');
- try{
-  fs.writeFileSync(temp,bytes);
-  const result=cp.spawnSync('cmd.exe',['/d','/s','/c','dart format --output=none "'+temp+'"'],{
-    cwd:path.join(root,'apps/mobile'),encoding:'utf8',windowsHide:true,maxBuffer:12*1024*1024
-  });
-  if(result.error)throw Error('Nao consegui executar o analisador Dart: '+result.error.message);
-  if(result.status!==0){
-   const output=(result.stdout||'')+'\n'+(result.stderr||'');
-   throw Error('Erro de sintaxe detectado ANTES de instalar '+filename+':\n'+output.slice(-4500));
-  }
-  console.log('SINTAXE DART PREVALIDADA: '+filename);
- }finally{
-  if(fs.existsSync(temp))fs.rmSync(temp,{force:true});
+ // Dart supports parsing source from stdin ("-"). Pass source via stdin, so
+ // Windows cmd.exe never has to interpret or quote a temporary file path.
+ const command='dart format --output=none -';
+ const result=cp.spawnSync('cmd.exe',['/d','/s','/c',command],{
+  cwd:path.join(root,'apps/mobile'),
+  input:bytes,
+  encoding:'utf8',
+  windowsHide:true,
+  maxBuffer:12*1024*1024
+ });
+ if(result.error)throw Error('Nao consegui executar o verificador Dart: '+result.error.message);
+ if(result.status!==0){
+  const output=(result.stdout||'')+'\n'+(result.stderr||'');
+  throw Error('Falha na verificacao Dart de '+filename+' (nenhum arquivo alterado):\n'+output.slice(-4500));
  }
+ console.log('SINTAXE DART PREVALIDADA: '+filename);
 }
 function main(){
  if(process.platform!=='win32')throw Error('Execute somente no PowerShell do Windows.');
