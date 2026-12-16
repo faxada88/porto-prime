@@ -77,6 +77,12 @@ function editPanel(ts,source){
  s=s.replace(/'Iniciar processamento'/g,"'Aprovar saque manual'");
  s=s.replace(/'Confirmar pagamento'/g,"'Confirmar pagamento via Pix'");
  s=s.replace(/'Confirme somente após realizar e verificar o PIX\. Esta ação registra o repasse; não envia dinheiro\.'/g,"'Registre o pagamento somente depois de confirmar a transferência no banco.'");
+ // Keep audit reason and the courier-facing note visually separate.
+ if(s.includes("<p>{a.reason}</p>")&&!s.includes("ppManualPix__auditNotice")){
+  const row="<p>{a.reason}</p>";
+  const changed="<p>{String(a.reason||'').split('[PORTO_PRIME_WITHDRAWAL_NOTE_V1]')[0].trim()}</p>{String(a.reason||'').includes('[PORTO_PRIME_WITHDRAWAL_NOTE_V1]')&&<p className=\"ppManualPix__auditNotice\"><b>Comunicado ao motoboy:</b> {String(a.reason||'').split('[PORTO_PRIME_WITHDRAWAL_NOTE_V1]')[1].trim()}</p>}";
+  s=replaceOnce(s,row,changed,'historico de mensagens do Admin');
+ }
  // Change only the financial operation button, preserving every other Admin action.
  if(!s.includes("form.nextStatus==='PROCESSING'?'Aprovar saque'")){
   const old="{saving?'Registrando…':'Confirmar operação'}</button>";
