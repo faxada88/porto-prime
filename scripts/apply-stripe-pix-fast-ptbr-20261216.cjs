@@ -14,31 +14,54 @@ function change(source,oldText,newText,name){
  return source.replace(oldText,newText);
 }
 function patchPix(s){
- s=change(s,
-  'const NativePixModal({super.key,required this.load,required this.verify});',
-  'const NativePixModal({super.key,required this.load,required this.verify,required this.paymentUpdates,required this.isConfirmed});',
-  'construtor do Pix');
- s=change(s,
-  ' final Future<bool> Function() verify;',
-  ' final Future<bool> Function() verify;\n final Listenable paymentUpdates;\n final bool Function() isConfirmed;',
-  'eventos do pagamento');
- s=change(s,
-  'super.initState();WidgetsBinding.instance.addObserver(this);_load();',
-  'super.initState();WidgetsBinding.instance.addObserver(this);widget.paymentUpdates.addListener(_onPaymentChanged);_load();',
-  'registro de eventos no Pix');
- s=change(s,
-  'Timer.periodic(const Duration(seconds:5),(_){if(_foreground)_check();});',
-  'Timer.periodic(const Duration(seconds:2),(_){if(_foreground)_check();});',
-  'verificacao agil do Pix');
- s=change(s,
-  '@override void dispose(){_timer?.cancel();WidgetsBinding.instance.removeObserver(this);super.dispose();}',
-  '@override void dispose(){_timer?.cancel();widget.paymentUpdates.removeListener(_onPaymentChanged);WidgetsBinding.instance.removeObserver(this);super.dispose();}',
-  'limpeza do evento Pix');
- s=change(s,
-  ' void _paid(){',
-  ' void _onPaymentChanged(){\n  if(!mounted||_closing)return;\n  if(widget.isConfirmed())_paid();\n }\n void _paid(){',
-  'reacao a confirmacao em tempo real');
- return s;
+ const start=s.indexOf('class NativePixModal ');
+ const state=s.indexOf('class _NativePixModalState ',start);
+ if(start<0||state<0)throw Error('Widget Pix nao localizado. Nenhum arquivo alterado.');
+ let widget=s.slice(start,state),body=s.slice(state);
+ if(!widget.includes('this.paymentUpdates')||!widget.includes('this.isConfirmed')){
+  const ctor=widget.match(/\b((?:const\s+)?NativePixModal\s*\(\s*\{)([\s\S]*?)(\}\s*\)\s*(?::[\s\S]{0,160}?)?;)/);
+  if(!ctor)throw Error('Construtor Pix nao reconhecido. Nenhum arquivo alterado.');
+  let added=[];
+  if(!ctor[2].includes('this.paymentUpdates'))added.push('required this.paymentUpdates');
+  if(!ctor[2].includes('this.isConfirmed'))added.push('required this.isConfirmed');
+  if(added.length){
+   const separator=ctor[2].trimEnd().endsWith(',')?' ':', ';
+   widget=widget.replace(ctor[0],ctor[1]+ctor[2]+separator+added.join(', ')+ctor[3]);
+  }
+ }
+ if(!/\bListenable\s+paymentUpdates\s*;/.test(widget)||!/\bisConfirmed\s*;/.test(widget)){
+  const index=widget.search(/@override\s+State\s*<\s*NativePixModal\s*>/);
+  if(index<0)throw Error('Campos Pix nao localizados. Nenhum arquivo alterado.');
+  const fields=[
+   !/\bListenable\s+paymentUpdates\s*;/.test(widget)?'final Listenable paymentUpdates;':'',
+   !/\bisConfirmed\s*;/.test(widget)?'final bool Function() isConfirmed;':''
+  ].filter(Boolean).join('\n ');
+  widget=widget.slice(0,index)+fields+'\n '+widget.slice(index);
+ }
+ if(!body.includes('widget.paymentUpdates.addListener(_onPaymentChanged)')){
+  const re=/WidgetsBinding\.instance\.addObserver\s*\(\s*this\s*\)\s*;/;
+  if(!re.test(body))throw Error('Registro de ciclo Pix nao localizado. Nenhum arquivo alterado.');
+  body=body.replace(re,match=>match+'widget.paymentUpdates.addListener(_onPaymentChanged);');
+ }
+ if(!body.includes('widget.paymentUpdates.removeListener(_onPaymentChanged)')){
+  const re=/WidgetsBinding\.instance\.removeObserver\s*\(\s*this\s*\)\s*;/;
+  if(!re.test(body))throw Error('Limpeza de ciclo Pix nao localizada. Nenhum arquivo alterado.');
+  body=body.replace(re,match=>'widget.paymentUpdates.removeListener(_onPaymentChanged);'+match);
+ }
+ if(!body.includes('void _onPaymentChanged()')){
+  const re=/\bvoid\s+_paid\s*\(\s*\)\s*\{/;
+  if(!re.test(body))throw Error('Finalizacao Pix nao localizada. Nenhum arquivo alterado.');
+  body=body.replace(re,match=>[
+    'void _onPaymentChanged(){',
+    '  if(!mounted)return;',
+    '  if(widget.isConfirmed())_paid();',
+    ' }',
+    ' '+match
+   ].join('\n'));
+ }
+ body=body.replace(/(\bTimer\.periodic\s*\(\s*(?:const\s+)?Duration\s*\(\s*seconds\s*:\s*)(\d+)(\s*\))/g,
+  (all,a,n,c)=>Number(n)>2?a+'2'+c:all);
+ return s.slice(0,start)+widget+body;
 }
 function patchCheckout(s){
  s=change(s,
