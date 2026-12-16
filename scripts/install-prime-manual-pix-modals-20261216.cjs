@@ -197,6 +197,40 @@ function runCheck(command,folder,opts={}){
   throw Error('Falha na validacao: '+command);
  }
 }
+// Compare the exact preexisting TypeScript diagnostics before and after installing.
+// A new error always causes rollback; unchanged errors in unrelated tests do not.
+function collectCompilerDiagnostics(command,folder){
+ const r=cp.spawnSync('cmd.exe',['/d','/s','/c',command],{cwd:path.join(root,folder),encoding:'utf8',maxBuffer:28*1024*1024,windowsHide:true});
+ if(r.error)throw Error('Erro ao executar '+command+': '+r.error.message);
+ const out=((r.stdout||'')+'\n'+(r.stderr||'')).replace(/\u001b\[[0-9;]*m/g,'');
+ const diagnostics=out.split(/\r?\n/).map(line=>line.trim()).filter(line=>/^.+(?:error TS\d+:)/.test(line)).sort();
+ if(r.status!==0&&diagnostics.length===0)throw Error('Erro na verificacao '+command+' (nao e diagnostico TS):\n'+out.slice(-8000));
+ return {ok:r.status===0,diagnostics,out};
+}
+function ensureNoNewTypeScriptErrors(command,folder,baseline){
+ console.log('VALIDANDO sem regressao: '+command+' ['+folder+']');
+ const after=collectCompilerDiagnostics(command,folder);
+ const previous=new Map();
+ for(const diagnostic of baseline.diagnostics)previous.set(diagnostic,(previous.get(diagnostic)||0)+1);
+ const added=[];
+ for(const diagnostic of after.diagnostics){
+  const n=previous.get(diagnostic)||0;
+  if(n>0)previous.set(diagnostic,n-1);
+  else added.push(diagnostic);
+ }
+ if(added.length){
+  console.error('NOVOS ERROS DE TYPESCRIPT (instalacao revertida):');
+  for(const d of added)console.error(d);
+  throw Error('A atualizacao introduziu '+added.length+' erro(s) TypeScript novos em '+folder+'.');
+ }
+ if(!baseline.ok&&after.ok){
+  console.log('A compilacao passou; os erros antigos tambem desapareceram.');
+ }else if(after.ok){
+  console.log('TypeScript: sem erros.');
+ }else{
+  console.log('TypeScript: '+after.diagnostics.length+' diagnosticos anteriores persistem sem regressao.');
+ }
+}
 function main(){
  if(process.platform!=='win32')throw Error('Execute este instalador no Windows.');
  const ts=tsModule();
@@ -222,6 +256,11 @@ function main(){
   const original=fs.existsSync(abs)?fs.readFileSync(abs):null;
   changes.push({p,absolute:abs,original,updated:incoming,changed:original===null||!original.equals(incoming)});
  }
+ console.log('CONFERINDO erros de TypeScript ja existentes na API e no Admin...');
+ const baselineApi=collectCompilerDiagnostics('npx tsc --noEmit','apps/api');
+ const baselineAdmin=collectCompilerDiagnostics('npx tsc --noEmit','apps/admin');
+ if(baselineApi.diagnostics.length)console.log('API: '+baselineApi.diagnostics.length+' erro(s) de TypeScript preexistente(s).');
+ if(baselineAdmin.diagnostics.length)console.log('Admin: '+baselineAdmin.diagnostics.length+' erro(s) de TypeScript preexistente(s).');
  const changed=changes.filter(x=>x.changed);
  const backup=path.join(process.env.LOCALAPPDATA||os.tmpdir(),'PortoPrime','Backup-ModaisPix-'+new Date().toISOString().replace(/[:.]/g,'-'));
  if(changed.length){
@@ -232,8 +271,8 @@ function main(){
  try{
   for(const x of changed){written.push(x);fs.writeFileSync(x.absolute,x.updated);console.log('ATUALIZADO: '+x.p)}
   runCheck('npx vitest run src/wallet/finance.spec.ts','apps/api');
-  runCheck('npx tsc --noEmit','apps/api');
-  runCheck('npx tsc --noEmit','apps/admin');
+  ensureNoNewTypeScriptErrors('npx tsc --noEmit','apps/api',baselineApi);
+  ensureNoNewTypeScriptErrors('npx tsc --noEmit','apps/admin',baselineAdmin);
   runCheck('flutter analyze --no-pub lib/features/courier/presentation/pages/courier_page.dart','apps/mobile',{flutter:true});
  }catch(e){
   for(const x of written.reverse()){if(x.original===null)fs.rmSync(x.absolute,{force:true});else fs.writeFileSync(x.absolute,x.original)}
