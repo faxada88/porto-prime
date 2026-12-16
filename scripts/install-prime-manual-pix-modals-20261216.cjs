@@ -68,7 +68,7 @@ function editPanel(ts,source){
   for(const [start,end] of remove.sort((a,b)=>b[0]-a[0]))s=s.slice(0,start)+s.slice(end);
  }
  if(!s.includes('<PrimeManualPixModal')){
-  const fragment="{operation==='status'&&<PrimeManualPixModal stage={String(form.nextStatus||'')} name={String(form.user?.name||'')} amount={Number(form.amount||0)} pixType={String(form.pixKeyType||'')} pixKey={String(form.pixKey||'')} requestId={String(form.id||'')} message={String(form.courierMessage||'')} onMessageChange={value=>change('courierMessage',value)} notify={form.notifyCourier!==false} onNotifyChange={value=>change('notifyCourier',value)} onCopy={()=>copyPix(String(form.pixKey||''))}/>}"; 
+  const fragment="{operation==='status'&&<PrimeManualPixModal stage={String(form.nextStatus||'')} name={String(form.user?.name||'')} amount={Number(form.amount||0)} pixType={String(form.pixKeyType||'')} pixKey={String(form.pixKey||'')} requestId={String(form.id||'')} message={String(form.courierMessage||'')} onMessageChange={value=>change('courierMessage',value)} notify={form.notifyCourier!==false} onNotifyChange={value=>change('notifyCourier',value)} bankTransferConfirmed={bankTransferConfirmed} onBankTransferConfirmedChange={setBankTransferConfirmed} onCopy={()=>copyPix(String(form.pixKey||''))}/>}"; 
   const tree=ast(ts,'finance-panel.tsx',s);
   const form=find(ts,tree,n=>ts.isJsxElement(n)&&n.openingElement.tagName.getText(tree)==='form'&&n.openingElement.getText(tree).includes('onSubmit={submit}'),'formulario da operacao');
   const at=form.openingElement.end;
@@ -83,11 +83,15 @@ function editPanel(ts,source){
   const changed="<p>{String(a.reason||'').split('[PORTO_PRIME_WITHDRAWAL_NOTE_V1]')[0].trim()}</p>{String(a.reason||'').includes('[PORTO_PRIME_WITHDRAWAL_NOTE_V1]')&&<p className=\"ppManualPix__auditNotice\"><b>Comunicado ao motoboy:</b> {String(a.reason||'').split('[PORTO_PRIME_WITHDRAWAL_NOTE_V1]')[1].trim()}</p>}";
   s=replaceOnce(s,row,changed,'historico de mensagens do Admin');
  }
- // Change only the financial operation button, preserving every other Admin action.
+ // Use TSX structure, not text or accents, to find the operation submit button.
  if(!s.includes("form.nextStatus==='PROCESSING'?'Aprovar saque'")){
-  const old="{saving?'Registrando…':'Confirmar operação'}</button>";
-  const updated="{saving?'Registrando…':operation==='status'?(form.nextStatus==='PROCESSING'?'Aprovar saque':form.nextStatus==='PAID'?'Registrar pagamento realizado':form.nextStatus==='REJECTED'?'Rejeitar saque':'Confirmar operação'):'Confirmar operação'}</button>";
-  s=replaceOnce(s,old,updated,'botao de acao do modal');
+  const tree=ast(ts,'finance-panel.tsx',s);
+  const form=find(ts,tree,n=>ts.isJsxElement(n)&&n.openingElement.tagName.getText(tree)==='form'&&n.openingElement.getText(tree).includes('onSubmit={submit}'),'formulario da operacao');
+  const actions=find(ts,form,n=>ts.isJsxElement(n)&&n.openingElement.getText(tree).includes('financeOperationActions'),'rodape de confirmacao');
+  const submitButton=find(ts,actions,n=>ts.isJsxElement(n)&&n.openingElement.tagName.getText(tree)==='button'&&
+     !/type\s*=\s*["']button["']/.test(n.openingElement.getText(tree)),'botao de confirmacao da operacao');
+  const label="{saving?'Registrando…':operation==='status'?(form.nextStatus==='PROCESSING'?'Aprovar saque':form.nextStatus==='PAID'?'Registrar pagamento realizado':form.nextStatus==='REJECTED'?'Rejeitar saque':'Confirmar operação'):'Confirmar operação'}";
+  s=s.slice(0,submitButton.openingElement.end)+label+s.slice(submitButton.closingElement.getStart(tree));
  }
  ast(ts,'finance-panel.tsx',s);
  return s;
