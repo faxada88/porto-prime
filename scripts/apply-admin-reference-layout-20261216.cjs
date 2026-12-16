@@ -26,17 +26,14 @@ function patchPage(src){
  // The real source uses a relative specifier. This check keeps the change
  // independent of all existing financial components.
  const oldImport='import FinancePanel from "./finance-panel";';
- const newImport=oldImport+'\nimport AdminReferenceDashboard from "./admin-reference-dashboard";';
- s=ensureReplace(s,oldImport,newImport,'importacao do dashboard visual');
- if(!s.includes('  Bell,\n')){
-  s=ensureReplace(s,'  Activity,\n','  Activity,\n  Bell,\n','icone da barra superior');
- }
+ const newImport=oldImport+'\nimport AdminReferenceDashboard from "./admin-reference-dashboard";\nimport {Bell as PrimeDashboardBell} from "lucide-react";';
+ if(!s.includes('PrimeDashboardBell'))s=ensureReplace(s,oldImport,newImport,'importacoes isoladas do dashboard visual');
  const topbar=[
   '<div className="ppRefTopbar">',
   ' <label className="ppRefGlobalSearch"><Search size={17}/><input type="search" aria-label="Buscar na operação" placeholder="Buscar pedidos, clientes, motoboys ou produtos..." value={search} onChange={e=>setSearch(e.target.value)}/></label>',
   ' <div className="ppRefTopRight">',
   '  <span className="ppRefLivePill"><i/>{lastSync?"Operação ativa":"Sincronizando"}</span><span className="ppRefSeparator"/>',
-  '  <button className="ppRefNotification" type="button" title="Ver aprovações pendentes" aria-label="Ver aprovações pendentes" onClick={()=>{setPartnerFinanceId("");setTab("Aprovações");setSearch("")}}><Bell size={20}/>{pending.length>0&&<i/>}</button>',
+  '  <button className="ppRefNotification" type="button" title="Ver aprovações pendentes" aria-label="Ver aprovações pendentes" onClick={()=>{setPartnerFinanceId("");setTab("Aprovações");setSearch("")}}><PrimeDashboardBell size={20}/>{pending.length>0&&<i/>}</button>',
   '  <span className="ppRefSeparator"/><div className="ppRefIdentity"><span className="ppRefAvatar">{String(me.name||"P").slice(0,1).toUpperCase()}</span><div className="ppRefIdentityText"><b>{me.name||"Admin Porto Prime"}</b><small>Administrador</small></div><ChevronDown size={15}/></div>',
   ' </div>',
   '</div>'
