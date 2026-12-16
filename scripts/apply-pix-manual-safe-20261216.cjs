@@ -54,7 +54,7 @@ function enhanceAdmin(s){
   if(matches.length!==1)missing(name+' (ocorrencias: '+matches.length+')');
   s=s.replace(re,fn);
  };
- if(!s.includes('bankTransferConfirmed')){
+ if(!s.includes('const [bankTransferConfirmed')){
   one(/(\s*const lastAccount\s*=\s*useRef)/,
    " const [bankTransferConfirmed,setBankTransferConfirmed]=useState(false);\n$1",'estado de confirmacao');
  }
