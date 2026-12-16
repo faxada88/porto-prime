@@ -7,6 +7,9 @@ type Stage='PROCESSING'|'PAID'|'REJECTED'|string;
 type Props={
  stage:Stage; name:string; amount:number; pixType:string; pixKey:string; requestId:string;
  message:string; onMessageChange:(text:string)=>void;
+ reason:string; onReasonChange:(text:string)=>void;
+ reference:string; onReferenceChange:(text:string)=>void;
+ receiptUrl:string; onReceiptUrlChange:(text:string)=>void;
  notify:boolean; onNotifyChange:(enabled:boolean)=>void;
  bankTransferConfirmed:boolean; onBankTransferConfirmedChange:(confirmed:boolean)=>void;
  onCopy:()=>void;
@@ -30,6 +33,23 @@ function messageFor(key:string,when:string){
   default:return '';
  }
 }
+const reasons:Record<string,readonly [string,string][]> = {
+ PROCESSING:[
+  ['approval','Saque aprovado após conferência dos dados'],
+  ['scheduled','Pagamento manual programado no prazo informado'],
+  ['verified','Chave Pix e saldo conferidos pelo financeiro'],
+ ],
+ PAID:[
+  ['confirmed','Pix realizado e conferido no extrato do banco'],
+  ['receipt','Comprovante bancário e valor verificados'],
+  ['settled','Transferência bancária concluída e identificada'],
+ ],
+ REJECTED:[
+  ['invalid','Dados Pix precisam de correção'],
+  ['inconsistent','Informações da solicitação inconsistentes'],
+  ['reversal','Saque rejeitado e reserva devolvida à carteira'],
+ ],
+};
 const templates={
  PROCESSING:[
   ['today','Aprovado · pagamento hoje'],
@@ -49,8 +69,10 @@ const templates={
  ],
 } as const;
 
-export default function PrimeManualPixModal({stage,name,amount,pixType,pixKey,requestId,message,onMessageChange,notify,onNotifyChange,bankTransferConfirmed,onBankTransferConfirmedChange,onCopy}:Props){
+export default function PrimeManualPixModal({stage,name,amount,pixType,pixKey,requestId,message,onMessageChange,reason,onReasonChange,reference,onReferenceChange,receiptUrl,onReceiptUrlChange,notify,onNotifyChange,bankTransferConfirmed,onBankTransferConfirmedChange,onCopy}:Props){
  const [choice,setChoice]=useState('');
+ const [reasonChoice,setReasonChoice]=useState('');
+ const [receiptChoice,setReceiptChoice]=useState('');
  const [customDate,setCustomDate]=useState('');
  const choices=stage==='PROCESSING'?templates.PROCESSING:stage==='PAID'?templates.PAID:templates.REJECTED;
  useEffect(()=>{
@@ -71,6 +93,45 @@ export default function PrimeManualPixModal({stage,name,amount,pixType,pixKey,re
     <div className="ppManualPix__beneficiary"><span>Beneficiário</span><strong>{name||'Motoboy cadastrado'}</strong></div>
     <div className="ppManualPix__key"><div><span>Chave Pix · {pixType||'cadastrada'}</span><strong title={pixKey}>{pixKey||'Não informada'}</strong></div><button type="button" onClick={onCopy}><Copy size={15}/> Copiar</button></div>
     <p className="ppManualPix__micro">Confira o nome e a chave exibidos pelo seu banco antes de realizar qualquer transferência.</p>
+   </div>
+   <div className="ppManualPix__section">
+    <div className="ppManualPix__sectionTitle"><ShieldCheck size={18}/><span>Registro da operação</span></div>
+    <label className="ppManualPix__field">Justificativa pronta para o histórico
+     <select value={reasonChoice} onChange={e=>{
+      const next=e.target.value;setReasonChoice(next);
+      const value=reasons[stage]?.find(item=>item[0]===next)?.[1];
+      if(value)onReasonChange(value);
+     }}>
+      <option value="">Selecionar motivo pronto</option>
+      {(reasons[stage]||[]).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+     </select>
+    </label>
+    <label className="ppManualPix__field">Motivo interno <span className="ppManualPix__required">Obrigatório</span>
+     <textarea required minLength={3} maxLength={500} rows={2}
+       value={reason} onChange={e=>{setReasonChoice('');onReasonChange(e.target.value)}}
+       placeholder="Selecione uma justificativa acima ou descreva o motivo da operação." />
+    </label>
+    {isPaid&&<div className="ppManualPix__bank">
+     <div className="ppManualPix__sectionTitle"><Landmark size={18}/><span>Dados reais da transferência</span></div>
+     <label className="ppManualPix__field">Identificador bancário <span className="ppManualPix__required">Obrigatório</span>
+      <input required minLength={3} maxLength={120} value={reference} onChange={e=>onReferenceChange(e.target.value)}
+        placeholder="Cole a referência real gerada pelo seu banco"/>
+     </label>
+     <label className="ppManualPix__field">Comprovante
+      <select value={receiptChoice|| (receiptUrl?'link':'none')} onChange={e=>{
+        setReceiptChoice(e.target.value);
+        if(e.target.value==='none')onReceiptUrlChange('');
+      }}>
+       <option value="none">Não tenho link HTTPS do comprovante</option>
+       <option value="link">Informar link HTTPS do comprovante</option>
+      </select>
+     </label>
+     {(receiptChoice|| (receiptUrl?'link':'none'))==='link'&&<label className="ppManualPix__field">Link do comprovante (opcional)
+      <input type="url" pattern="https://.*" maxLength={2048} value={receiptUrl}
+        onChange={e=>onReceiptUrlChange(e.target.value)} placeholder="https://..."/>
+     </label>}
+     <p className="ppManualPix__micro">A referência deve ser a da transferência real. Nunca marque como pago apenas por ter aprovado o saque.</p>
+    </div>}
    </div>
    <div className="ppManualPix__section">
     <div className="ppManualPix__sectionTitle"><MessageCircle size={18}/><span>Comunicado ao motoboy</span></div>
