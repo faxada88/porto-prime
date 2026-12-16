@@ -37,11 +37,50 @@ function closing(s,open,left,right){
 }
 function editPanel(s){
  const anchor='onBankTransferConfirmedChange={setBankTransferConfirmed}';
- if(!s.includes('<PrimeManualPixModal')||!s.includes(anchor)||!s.includes('courierMessage:form.notifyCourier')){
+ if(!s.includes('<PrimeManualPixModal')||!s.includes(anchor)||!s.includes('courierMessage:form.notifyCourier'))
   throw Error('A versao anterior dos dois modais ainda nao esta instalada. Nenhum arquivo alterado.');
- }
  const added=" reason={String(form.reason||'')} onReasonChange={value=>change('reason',value)} reference={String(form.reference||'')} onReferenceChange={value=>change('reference',value)} receiptUrl={String(form.receiptUrl||'')} onReceiptUrlChange={value=>change('receiptUrl',value)}";
- if(!s.includes('onReasonChange={value=>change('))s=unique(s,anchor,anchor+added,'controles de mensagem do Admin');
+ if(!s.includes('onReasonChange={value=>change('))s=unique(s,anchor,anchor+added,'controles dos dois modais Pix');
+ const ts=require(require.resolve('typescript',{paths:[path.join(root,'apps/admin')]}));
+ function ast(){
+  const tree=ts.createSourceFile('finance-panel.tsx',s,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  if(tree.parseDiagnostics.length)throw Error('Sintaxe TSX inesperada no Admin: '+tree.parseDiagnostics[0].messageText);
+  return tree;
+ }
+ function formChildren(){
+  const tree=ast(),forms=[];
+  function visit(n){
+   if(ts.isJsxElement(n)&&n.openingElement.tagName.getText(tree)==='form'&&
+      n.openingElement.getText(tree).includes('onSubmit={submit}'))forms.push(n);
+   ts.forEachChild(n,visit);
+  }
+  visit(tree);
+  if(forms.length!==1)throw Error('Formulario Pix nao localizado de modo unico ('+forms.length+').');
+  return {tree,children:forms[0].children};
+ }
+ // The legacy required textarea remains for credits and manual withdrawals,
+ // but not for status changes handled by the new modal's required textarea.
+ if(!s.includes("{operation!=='status'&&<label>Motivo obrigatório")){
+  const {tree,children}=formChildren();
+  const labels=children.filter(n=>ts.isJsxElement(n)&&n.openingElement.tagName.getText(tree)==='label'&&
+    n.getText(tree).includes('Motivo obrigatório')&&n.getText(tree).includes("change('reason'"));
+  if(labels.length!==1)throw Error('Campo antigo de motivo nao identificado para preservar outras operacoes.');
+  const n=labels[0],text=n.getText(tree);
+  s=s.slice(0,n.getStart(tree))+"{operation!=='status'&&"+text+"}"+s.slice(n.end);
+ }
+ function discardLegacy(match,name){
+  const {tree,children}=formChildren();
+  const found=children.filter(n=>ts.isJsxExpression(n)&&match(n.getText(tree)));
+  if(found.length>1)throw Error('Mais de um campo legado de '+name+'; alteracao protegida.');
+  if(found.length===1){const n=found[0];s=s.slice(0,n.getStart(tree))+s.slice(n.end);}
+ }
+ // Hidden HTML required fields still block form submission; remove only
+ // duplicates of the new bank-confirmation / reference controls.
+ discardLegacy(t=>t.includes("field('reference'")&&t.includes("form.nextStatus==='PAID'"),'referencia e checkbox de pagamento');
+ discardLegacy(t=>t.includes('Conferência do beneficiário:')&&t.includes("operation==='status'"),'conferencia do beneficiario');
+ discardLegacy(t=>t.includes('Aprovar reserva o saque para pagamento manual.')&&t.includes('PROCESSING'),'aviso de aprovacao');
+ discardLegacy(t=>t.includes('O valor reservado será devolvido à carteira')&&t.includes('REJECTED'),'aviso de rejeicao');
+ ast();
  return s;
 }
 function editCourier(s){
@@ -152,11 +191,8 @@ function main(){
   if(!original.equals(baseline)&&!original.equals(updated))throw Error('Modal personalizado diferente da base: '+relative+'. Nenhum arquivo alterado.');
   changes.push({relative,absolute,original,updated});
  }
- // The old form fields remain in React state for other operations, but are
- // hidden only within the new Pix modals. New required bank inputs stay visible.
- const css=changes.find(x=>x.relative===F.css);
- const custom='\n.financeOperationV2 form:has(.ppManualPix)>label{display:none!important}\n.financeOperationV2 form:has(.ppManualPix)>.financeFormHint{display:none!important}\n';
- if(!css.updated.toString('utf8').includes('form:has(.ppManualPix)>label'))css.updated=Buffer.from(css.updated.toString('utf8')+custom,'utf8');
+ // The old status-only controls are removed structurally in editPanel;
+ // unrelated operations retain their normal form fields and validations.
  const relative=F.live,absolute=path.join(root,relative),updated=gitContent('FETCH_HEAD',relative);
  const original=fs.existsSync(absolute)?fs.readFileSync(absolute):null;
  if(original!==null&&!original.equals(updated))throw Error('Nova tela do motoboy personalizada. Nenhum arquivo alterado.');
