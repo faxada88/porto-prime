@@ -8,6 +8,7 @@ type Props={
  stage:Stage; name:string; amount:number; pixType:string; pixKey:string; requestId:string;
  message:string; onMessageChange:(text:string)=>void;
  notify:boolean; onNotifyChange:(enabled:boolean)=>void;
+ bankTransferConfirmed:boolean; onBankTransferConfirmedChange:(confirmed:boolean)=>void;
  onCopy:()=>void;
 };
 
@@ -48,7 +49,7 @@ const templates={
  ],
 } as const;
 
-export default function PrimeManualPixModal({stage,name,amount,pixType,pixKey,requestId,message,onMessageChange,notify,onNotifyChange,onCopy}:Props){
+export default function PrimeManualPixModal({stage,name,amount,pixType,pixKey,requestId,message,onMessageChange,notify,onNotifyChange,bankTransferConfirmed,onBankTransferConfirmedChange,onCopy}:Props){
  const [choice,setChoice]=useState('');
  const [customDate,setCustomDate]=useState('');
  const choices=stage==='PROCESSING'?templates.PROCESSING:stage==='PAID'?templates.PAID:templates.REJECTED;
@@ -86,6 +87,7 @@ export default function PrimeManualPixModal({stage,name,amount,pixType,pixKey,re
      <textarea maxLength={320} rows={3} value={message} onChange={e=>{setChoice('');onMessageChange(e.target.value);}} placeholder="Escreva a mensagem que o motoboy verá no aplicativo..." aria-label="Mensagem para o motoboy"/>
     </label>
     <label className="ppManualPix__notify"><input type="checkbox" checked={notify} onChange={e=>onNotifyChange(e.target.checked)}/><span><strong>Enviar atualização ao motoboy</strong><small>O comunicado ficará disponível no histórico do saque. A carteira será atualizada pelo sistema.</small></span></label>
+    {isPaid&&<label className="ppManualPix__confirmation"><input type="checkbox" checked={bankTransferConfirmed} onChange={e=>onBankTransferConfirmedChange(e.target.checked)} required/><span><strong>Confirmação obrigatória do pagamento</strong><small>Já realizei o Pix no banco e conferi o nome do beneficiário, o valor e a chave Pix. Este registro não envia dinheiro.</small></span></label>}
     {stage==='PROCESSING'&&<p className="ppManualPix__micro"><Clock3 size={13}/> O prazo selecionado é uma previsão. A aprovação não executa o Pix.</p>}
    </div>
  </div>;
