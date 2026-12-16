@@ -63,8 +63,8 @@ function patch(input){
     'acionamento do botao Ja paguei');
 
   body=replaceOne(body,
-    /label\s*:\s*const\s+PrimeText\s*\(\s*(['"])Já paguei · verificar pagamento\1\s*\)/,
-    "label: PrimeText(_verifyFeedback ?? 'Já paguei · verificar pagamento')",
+    /label\s*:\s*const\s+PrimeText\s*\(\s*(['"])(Já paguei · verificar(?: pagamento)?)\1\s*\)/,
+    (_whole,_quote,text)=>"label: PrimeText(_verifyFeedback ?? '"+text+"')",
     'texto dinamico do botao');
 
   let updated=lf.slice(0,start)+body+lf.slice(end);
