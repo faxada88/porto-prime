@@ -88,6 +88,10 @@ function patchCheckout(s){
   "final result = await AppState.instance.checkPaymentStatus(widget.orderId);\n      final paid = result['paid'] == true;",
   'remover consultas duplicadas depois de confirmar');
  s=change(s,
+  "    } catch (_) {\n      if (mounted) {\n        _webPaymentPoll?.cancel();\n        _finishingPayment = false;\n        setState(() {\n          paying = false;\n          error = 'Não foi possível atualizar seu pedido agora. Verifique novamente; não é necessário pagar outra vez.';\n        });\n      }\n    } finally {\n      _checkingPayment = false;\n    }",
+  "    } catch (_) {\n      if (mounted) {\n        final finishedWindow = DateTime.now().difference(_checkStarted ?? DateTime.now()).inSeconds >= 90;\n        if (finishedWindow || _finishingPayment) {\n          _webPaymentPoll?.cancel();\n          _finishingPayment = false;\n          setState(() {\n            paying = false;\n            error = 'Não foi possível atualizar seu pedido agora. Verifique novamente; não é necessário pagar outra vez.';\n          });\n        }\n        // A temporary Stripe/network outage must not stop automatic checks.\n      }\n    } finally {\n      _checkingPayment = false;\n    }",
+  'resiliencia em falha temporaria na verificacao');
+ s=change(s,
   '    _webPaymentPoll?.cancel();\n    WidgetsBinding.instance.removeObserver(this);',
   '    _webPaymentPoll?.cancel();\n    AppState.instance.removeListener(_onOrderPaid);\n    WidgetsBinding.instance.removeObserver(this);',
   'limpeza de listener do checkout');
