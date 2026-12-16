@@ -20,7 +20,7 @@ function patch(input){
   const next=lf.indexOf('class _PixQrFallback',start);
   const end=next<0?lf.length:next;
   let body=lf.slice(start,end);
-  if(body.includes('void _checkNow()')&&body.includes('_verifyFeedback ??'))return lf;
+  if(body.includes('void _checkNow()')&&body.includes('// PIX_MANUAL_FEEDBACK'))return lf;
   if(body.includes('void _checkNow()')||body.includes('_verifyFeedback ??'))throw Error('Correcao Pix parcial detectada. Nenhum arquivo alterado.');
 
   body=replaceOne(body,/\bString\?\s*_error\s*;/,
@@ -62,10 +62,29 @@ function patch(input){
     'onPressed: _loading || _closing ? null : _checkNow',
     'acionamento do botao Ja paguei');
 
-  body=replaceOne(body,
-    /label\s*:\s*const\s+PrimeText\s*\(\s*(['"])(Já paguei · verificar(?: pagamento)?)\1\s*\)/,
-    (_whole,_quote,text)=>"label: PrimeText(_verifyFeedback ?? '"+text+"')",
-    'texto dinamico do botao');
+  // The real app can use TextButton, OutlinedButton or a translated label.
+  // Show the status as its own widget, not by matching literal button text.
+  const verifyButton=body.search(/onPressed\s*:\s*_loading\s*\|\|\s*_closing\s*\?\s*null\s*:\s*_checkNow\b/);
+  if(verifyButton<0)throw Error('Botao de verificacao Pix nao localizado. Nenhum arquivo alterado.');
+  const prefix=body.slice(0,verifyButton);
+  const buttons=[...prefix.matchAll(/\b(?:TextButton|OutlinedButton|FilledButton)\.icon\s*\(/g)];
+  if(!buttons.length)throw Error('Widget do botao Pix nao localizado. Nenhum arquivo alterado.');
+  const button=buttons[buttons.length-1];
+  if(verifyButton-button.index>230)throw Error('Botao Pix distante do acionamento. Nenhum arquivo alterado.');
+  const feedbackWidget=[
+    '// PIX_MANUAL_FEEDBACK',
+    'if (_verifyFeedback != null)',
+    '  Padding(',
+    '    padding: const EdgeInsets.symmetric(vertical: 8),',
+    '    child: PrimeText(',
+    '      _verifyFeedback!,',
+    '      textAlign: TextAlign.center,',
+    '      style: const TextStyle(fontSize: 12, color: AppColors.ocean700),',
+    '    ),',
+    '  ),',
+    '  '
+  ].join('\n');
+  body=body.slice(0,button.index)+feedbackWidget+body.slice(button.index);
 
   let updated=lf.slice(0,start)+body+lf.slice(end);
   if(updated.includes('Acompanhamos o status a cada 5 segundos.')){
