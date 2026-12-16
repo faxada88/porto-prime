@@ -139,6 +139,18 @@ function main(){
  const remaining=[...updated.matchAll(/asaas/ig)].length;
  console.log('PIX MANUAL: Admin atualizado e validado. Backup: '+(changed.length?backup:'nao necessario'));
  console.log('Referencias Asaas ainda presentes no painel: '+remaining+' (somente esta integracao visual foi alterada).');
+ const refs=[];
+ const walk=(dir)=>{
+  if(!fs.existsSync(dir))return;
+  for(const item of fs.readdirSync(dir,{withFileTypes:true})){
+   const filename=path.join(dir,item.name);
+   if(item.isDirectory()&&!['node_modules','dist','.next'].includes(item.name))walk(filename);
+   else if(item.isFile()&&/\.(ts|tsx|js|dart)$/.test(item.name)&&/\basaas\b/i.test(fs.readFileSync(filename,'utf8')))refs.push(path.relative(root,filename).replace(/\\/g,'/'));
+  }
+ };
+ walk(path.join(root,'apps/api/src'));walk(path.join(root,'apps/admin/src'));
+ console.log('Arquivos fonte ainda vinculados ao Asaas: '+(refs.join(', ')||'nenhum.'));
+
  console.log('NAO ALTERADOS: banco, Stripe, fluxo de retorno, serviços Asaas da API. Nunca confirme um PIX como pago antes de realiza-lo no banco.');
 }
 try{main()}catch(e){console.error('ERRO: '+e.message);process.exitCode=1}
