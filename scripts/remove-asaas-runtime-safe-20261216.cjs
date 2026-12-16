@@ -210,11 +210,25 @@ async function main(){
   const buf=Buffer.from((orig[0]===239&&orig[1]===187&&orig[2]===191?'\uFEFF':'')+code,'utf8');
   changes.push({relative,path:p,from:orig,to:buf,action:'update'});
  }
- // Outdated tests validated an automatic provider payout; replace with the manual-PIX tests.
+ // Preserve manual wallet tests; remove only the obsolete automatic-payout suite.
  {
-  const relative='apps/api/src/wallet/wallet-withdrawal.spec.ts',p=path.join(root,relative);
-  const from=fs.readFileSync(p),to=Buffer.from(gitFile(relative),'utf8');
-  changes.push({relative,path:p,from,to,action:'update'});
+  const relative='apps/api/src/wallet/wallet-withdrawal.spec.ts',p=path.join(root,relative),from=fs.readFileSync(p);
+  let text=from.toString('utf8'),t=tree(ts,text,relative),cuts=[];
+  for(const statement of t.statements){
+   if(ts.isExpressionStatement(statement)&&ts.isCallExpression(statement.expression)){
+    const call=statement.expression;
+    if(call.expression.getText(t)==='describe' && ts.isStringLiteral(call.arguments[0]) &&
+       /automatic payout reservation|asaas payout/i.test(call.arguments[0].text)){
+      cuts.push([statement.getStart(t),statement.end]);
+    }
+   }
+   if(ts.isFunctionDeclaration(statement)&&statement.name?.getText(t)==='automatic')cuts.push([statement.getStart(t),statement.end]);
+   if(ts.isVariableStatement(statement)&&statement.declarationList.declarations.some(d=>d.name.getText(t)==='automatic'))cuts.push([statement.getStart(t),statement.end]);
+   if(ts.isImportDeclaration(statement)&&/asaas[-/.]/i.test(statement.moduleSpecifier.getText(t)))cuts.push([statement.getStart(t),statement.end]);
+  }
+  for(const [a,b] of cuts.sort((x,y)=>y[0]-x[0]))text=text.slice(0,a)+text.slice(b);
+  tree(ts,text,relative);
+  changes.push({relative,path:p,from,to:Buffer.from(text,'utf8'),action:'update'});
  }
  const walletDir=path.join(api,'src','wallet');
  for(const item of fs.readdirSync(walletDir)){
