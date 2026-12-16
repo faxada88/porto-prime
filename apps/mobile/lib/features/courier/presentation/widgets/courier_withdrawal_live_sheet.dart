@@ -66,7 +66,7 @@ class _CourierWithdrawalLiveSheetState extends State<CourierWithdrawalLiveSheet>
   }
 
   String _currency(double value) =>
-      'R$ ${value.toStringAsFixed(2).replaceAll(".", ",")}';
+      r'R$ ' + value.toStringAsFixed(2).replaceAll('.', ',');
 
   Map<String, dynamic>? _record(AppState state) {
     if (!state.isCourier || state.user?['id']?.toString() != _ownerId) return null;
