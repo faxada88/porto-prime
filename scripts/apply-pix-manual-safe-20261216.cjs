@@ -47,25 +47,72 @@ function specFallback(local,upstream){
  if(i<0||j<i)throw Error('Teste da aprovacao nao encontrado no GitHub');
  return replaceOnce(local,end,upstream.slice(i,j)+end,'teste de aprovacao manual');
 }
+function enhanceAdmin(s){
+ const missing=(name)=>{throw Error('Painel Admin diferente do esperado ao integrar '+name+'. Nada foi alterado.');};
+ const one=(re,fn,name)=>{
+  const matches=[...s.matchAll(new RegExp(re.source,re.flags.includes('g')?re.flags:re.flags+'g'))];
+  if(matches.length!==1)missing(name+' (ocorrencias: '+matches.length+')');
+  s=s.replace(re,fn);
+ };
+ if(!s.includes('bankTransferConfirmed')){
+  one(/(\s*const lastAccount\s*=\s*useRef)/,
+   " const [bankTransferConfirmed,setBankTransferConfirmed]=useState(false);\n$1",'estado de confirmacao');
+ }
+ if(!s.includes('setBankTransferConfirmed(false)')){
+  const token="setOperation('status')";
+  const i=s.indexOf(token);
+  if(i<0||s.lastIndexOf('const status=',i)<0||i-s.lastIndexOf('const status=',i)>1500)missing('reinicializacao da operacao');
+  s=s.slice(0,i)+"setBankTransferConfirmed(false);"+s.slice(i);
+ }
+ if(!s.includes('Confirme que o Pix foi realmente realizado')){
+  one(/(const\s+submit\s*=\s*async\s*\([^)]*\)\s*=>\s*\{\s*e\.preventDefault\(\);)/,
+   "$1if(operation==='status'&&form.nextStatus==='PAID'&&!bankTransferConfirmed){setFormError('Confirme que o Pix foi realmente realizado e conferido no banco antes de registrar como pago.');return;}",'bloqueio de pagamento');
+ }
+ if(!s.includes('const copyPix=')){
+  const helper="const copyPix=async(key:string)=>{if(!key){setNotice('Esta solicitação não possui chave Pix.');return;}try{await navigator.clipboard.writeText(key);setNotice('Chave Pix copiada. Confira o destinatário no banco antes do pagamento.')}catch{setNotice('Não foi possível copiar automaticamente. Selecione a chave Pix exibida na tela.')}};\n ";
+  one(/(const\s+actions\s*=\s*\(w:Row\)\s*=>)/,helper+"$1",'botao Pix');
+ }
+ if(!s.includes('>Copiar Pix</button>')){
+  const anchor='<span className="financePix">{w.pixKeyType} · {w.pixKey}</span>';
+  if(s.includes(anchor)){
+   one(/(<span className="financePix">\{w\.pixKeyType\} · \{w\.pixKey\}<\/span>)/,
+     '$1<button type="button" className="secondary" title="Copiar chave Pix deste saque" aria-label="Copiar chave Pix deste saque" onClick={()=>copyPix(String(w.pixKey||\'\'))}>Copiar Pix</button>','copiar Pix na fila');
+  }
+ }
+ if(!s.includes('Conferência do beneficiário:')){
+  const panel='{operation===\'status\'&&<div className="financeFormHint"><b>Conferência do beneficiário:</b> {form.user?.name||\'Conta cadastrada\'} · {form.kind===\'PARTNER\'?\'Parceiro\':\'Motoboy\'} · <b>{brl(form.amount)}</b><p>Chave Pix desta solicitação: <strong>{String(form.pixKeyType||\'\')} · {String(form.pixKey||\'\')}</strong></p><button type="button" className="secondary" onClick={()=>copyPix(String(form.pixKey||\'\'))}>Copiar chave Pix</button></div>}';
+  one(/(<label>Motivo obrigatório<textarea required)/,panel+'$1','conferencia do beneficiario');
+ }
+ if(!s.includes('Aprovar reserva o saque para pagamento manual.')){
+  const hint='{operation===\'status\'&&form.nextStatus===\'PROCESSING\'&&<div className="financeFormHint">Aprovar reserva o saque para pagamento manual. Esta ação não envia Pix e não confirma o pagamento. Efetue o repasse pelo banco antes da etapa seguinte.</div>}';
+  one(/(\{operation==='status'&&form\.nextStatus==='PAID'&&<>\{field\('reference')/,hint+'$1','aviso de aprovacao manual');
+ }
+ if(!s.includes('checked={bankTransferConfirmed}')){
+  const attestation='{operation===\'status\'&&form.nextStatus===\'PAID\'&&<label className="financeFormHint"><input type="checkbox" checked={bankTransferConfirmed} onChange={e=>setBankTransferConfirmed(e.target.checked)} required/> Confirmo que realizei o Pix no banco, conferi o beneficiário, a chave, o valor e a referência da transferência.</label>}';
+  one(/(\{formError\s*&&)/,attestation+'$1','confirmacao do Pix pago');
+ }
+ if(!s.includes("PROCESSING:'Aprovado · Pix pendente'")){
+  s=s.replace(/PROCESSING\s*:\s*'Em processamento'/,"PROCESSING:'Aprovado · Pix pendente'");
+ }
+ s=s.replace(/>Processar<\/button>/g,'>Aprovar saque</button>');
+ s=s.replace(/>Confirmar pagamento<\/button>/g,'>Registrar Pix pago</button>');
+ s=s.replace(/\?'Confirmar pagamento':form\.nextStatus==='REJECTED'/g,"?'Registrar Pix realizado':form.nextStatus==='REJECTED'");
+ s=s.replace(/:'Iniciar processamento'(\})/g,":'Aprovar saque para Pix manual'$1");
+ const required=['bankTransferConfirmed','setBankTransferConfirmed(false)','const copyPix=','Conferência do beneficiário:','checked={bankTransferConfirmed}','Confirme que o Pix foi realmente realizado'];
+ for(const q of required)if(!s.includes(q))missing('checagem '+q);
+ return s;
+}
 function merged(local,ancestor,incoming,tmp,p){
  if(local===incoming)return local;
  if(local===ancestor)return incoming;
  const tag=String(files.indexOf(p));
  const l=path.join(tmp,tag+'.local'),a=path.join(tmp,tag+'.base'),n=path.join(tmp,tag+'.incoming');
  fs.writeFileSync(l,local);fs.writeFileSync(a,ancestor);fs.writeFileSync(n,incoming);
- const r=cp.spawnSync('git',['merge-file','-p',l,a,n],{cwd:root,encoding:'utf8',maxBuffer:48*1024*1024,windowsHide:true});
- if(!r.error&&r.status===0){
-  if(/^(<<<<<<< |=======|>>>>>>> )/m.test(r.stdout))throw Error('Conflito nao resolvido');
-  return r.stdout;
- }
- if(r.error || typeof r.status !== 'number')throw Error('Falha ao iniciar mesclagem: '+(r.error||''));
- // git merge-file devolve o numero de blocos em conflito (pode ser maior que 1).
- // Usa sempre o conteudo original para a integracao conservadora.
- if(r.status>127 || !/^(<<<<<<< |=======|>>>>>>> )/m.test(r.stdout||'')){
-  throw Error('Mesclagem nao reconhecida em '+p+' (codigo '+r.status+'): '+(r.stderr||'sem marcadores de conflito'));
- }
- console.log('Conflito em '+p+' ('+r.status+' blocos): aplicando somente marcadores conhecidos, sem substituir personalizacoes.');
- return p===admin?adminFallback(local):specFallback(local,incoming);
+ // --ours conserva TODOS os trechos locais em conflito e adota apenas alteracoes que nao conflitam.
+ const r=cp.spawnSync('git',['merge-file','--ours','-p',l,a,n],{cwd:root,encoding:'utf8',maxBuffer:48*1024*1024,windowsHide:true});
+ if(r.error||r.status!==0)throw Error('Erro ao preservar personalizacoes em '+p+': '+(r.stderr||r.error||''));
+ if(/^(<<<<<<< |=======|>>>>>>> )/m.test(r.stdout))throw Error('Conflito residual em '+p);
+ return r.stdout;
 }
 function validate(p,s){
  const needed=p===admin?["const copyPix=async(", "const [bankTransferConfirmed", "Confirme somente após verificar o Pix", "Aprovar saque para Pix manual", "Registrar Pix pago", "onClick={()=>copyPix("]:["manual approval holds the reservation", "await f.service.status('COURIER',w.id,{status:'PROCESSING'"];
@@ -94,7 +141,8 @@ function main(){
    const ancestor=norm(git(['show',base+':'+p]));
    const incoming=norm(git(['show',fixed+':'+p]));
    let output=merged(norm(s),ancestor,incoming,tmp,p);
-   if(p===admin && !output.includes('bankTransferConfirmed'))output=adminFallback(norm(s));
+   if(p===admin)output=enhanceAdmin(output);
+   if(p===spec&&!output.includes('manual approval holds the reservation'))output=specFallback(output,incoming);
    validate(p,output);
    const sep=s.includes('\r\n')?'\r\n':'\n';
    const bom=orig.length>=3&&orig[0]===239&&orig[1]===187&&orig[2]===191;
@@ -122,6 +170,19 @@ function main(){
   }
   console.log('SUCESSO: Fluxo manual Pix aprovado nos testes locais. Backup: '+(changes.length?backupDir:'arquivos ja atualizados'));
   console.log('Stripe, Asaas, PostgreSQL e fluxos de retorno nao foram alterados.');
+  const scanDirs=['apps/api/src','apps/admin/src','apps/mobile/lib'];
+  const matches=[];
+  const walk=(dir)=>{
+   if(!fs.existsSync(dir))return;
+   for(const e of fs.readdirSync(dir,{withFileTypes:true})){
+    const full=path.join(dir,e.name);
+    if(e.isDirectory())walk(full);
+    else if(e.isFile()&&/\.(ts|tsx|dart)$/.test(e.name)&&/\basaas\b/i.test(fs.readFileSync(full,'utf8')))matches.push(path.relative(root,full).replace(/\\/g,'/'));
+   }
+  };
+  for(const d of scanDirs)walk(path.join(root,d));
+  console.log('INSPECAO ASAAS: '+(matches.length?matches.join(', '):'nenhuma referencia em codigo fonte.'));
+  console.log('Nao execute pagamentos manuais reais antes de confirmar o desligamento de transferencias automaticas legadas.');
  }finally{fs.rmSync(tmp,{recursive:true,force:true})}
 }
 try{main()}catch(e){console.error('ERRO: '+e.message);process.exitCode=1}
