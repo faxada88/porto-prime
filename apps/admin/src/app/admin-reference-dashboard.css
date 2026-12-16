@@ -120,3 +120,19 @@ body{background:#f7f9fb!important;color:#0b182a}
 @media(max-width:760px){.shell .ppRefTopbar{flex-wrap:wrap;height:auto;min-height:65px;row-gap:8px;padding:10px 15px}.shell .ppRefGlobalSearch{width:100%;order:2}.shell .ppRefTopRight{width:100%;order:1;justify-content:flex-end}.shell .ppRefMetrics{gap:10px}.shell .ppRefWelcome{padding:18px;gap:13px}.shell .ppRefWelcome h2{font-size:22px}.shell .ppRefWelcomeCount{min-width:125px;min-height:69px;padding:9px}.shell .ppRefWelcomeCount strong{font-size:23px}.shell .ppRefCharts{grid-template-columns:1fr}.shell .ppRefCharts>.ppRefPanel:last-child{grid-column:auto}.shell .ppRefPanelTitle h3{font-size:13px}.shell .ppRefDashboard{gap:11px}.shell .ppRefMetric h3{font-size:9px}.shell .ppRefMetric p{font-size:10px}}
 @media(max-width:520px){.shell .ppRefMetrics{grid-template-columns:1fr}.shell .ppRefMetric{min-height:80px}.shell .ppRefWelcome{display:block}.shell .ppRefWelcomeCount{margin-top:16px;width:100%;min-height:58px}.shell .ppRefDonut{width:102px;height:102px}.shell .ppRefDonut:after{width:77px;height:77px}}
 @media(prefers-reduced-motion:reduce){.shell .ppRefDashboard *,.shell .ppRefTopbar *{scroll-behavior:auto;transition:none}}
+
+/* Compact screens retain every original navigation action as a scrollable row. */
+@media(max-width:780px){
+ .shell{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+ .shell>aside{position:relative!important;top:auto!important;width:100%!important;height:auto!important;min-height:0!important;padding:14px 16px 10px!important;overflow:visible!important}
+ .shell>aside .logo{padding:0 3px 11px!important;border-bottom:0!important}
+ .shell>aside nav{display:flex!important;overflow-x:auto!important;max-width:100vw;flex-wrap:nowrap!important;gap:8px!important;margin:2px 0 4px!important;padding:0 0 5px!important}
+ .shell>aside .navGroup{display:flex!important;flex:0 0 auto!important;gap:4px!important;padding:0!important;border:0!important}
+ .shell>aside .navGroupLabel{display:none!important}
+ .shell>aside nav button{width:auto!important;min-width:90px!important;white-space:nowrap!important;min-height:39px!important;padding:9px 11px!important}
+ .shell>aside nav button>span{white-space:nowrap!important}
+ .shell>aside .admin{display:none!important}
+ .shell>.content{padding:0 14px 30px!important}
+ .shell .ppRefTopbar{margin:0 -14px}
+ .shell .ppRefDashboard{width:100%}
+}
