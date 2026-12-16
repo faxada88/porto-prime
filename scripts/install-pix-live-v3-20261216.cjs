@@ -175,24 +175,6 @@ function verify(command,folder,flutter=false){
   if(r.status!==0&&!/issues found|No issues found/i.test(output))throw Error('Falha ao analisar Flutter.');
  }else if(r.status!==0)throw Error('Falha no TypeScript Admin.');
 }
-function preflightDartSyntax(filename,bytes){
- // Dart supports parsing source from stdin ("-"). Pass source via stdin, so
- // Windows cmd.exe never has to interpret or quote a temporary file path.
- const command='dart format --output=none -';
- const result=cp.spawnSync('cmd.exe',['/d','/s','/c',command],{
-  cwd:path.join(root,'apps/mobile'),
-  input:bytes,
-  encoding:'utf8',
-  windowsHide:true,
-  maxBuffer:12*1024*1024
- });
- if(result.error)throw Error('Nao consegui executar o verificador Dart: '+result.error.message);
- if(result.status!==0){
-  const output=(result.stdout||'')+'\n'+(result.stderr||'');
-  throw Error('Falha na verificacao Dart de '+filename+' (nenhum arquivo alterado):\n'+output.slice(-4500));
- }
- console.log('SINTAXE DART PREVALIDADA: '+filename);
-}
 function main(){
  if(process.platform!=='win32')throw Error('Execute somente no PowerShell do Windows.');
  const changes=[];
@@ -216,8 +198,7 @@ function main(){
  if(original!==null&&!original.equals(updated))throw Error('Nova tela do motoboy personalizada. Nenhum arquivo alterado.');
  changes.push({relative,absolute,original,updated});
  const updates=changes.filter(x=>x.original===null||!x.original.equals(x.updated));
- // Parse Dart before changing any project file. flutter analyze will still run later.
- for(const item of updates.filter(x=>x.relative===F.live || x.relative===F.courier))preflightDartSyntax(item.relative,item.updated);
+ // Flutter syntax and semantics are validated by flutter analyze after backup, with automatic rollback on failure.
  if(updates.length===0){console.log('SUCESSO: sincronizacao ja instalada.');return;}
  const backup=path.join(process.env.LOCALAPPDATA||os.tmpdir(),'PortoPrime','Backup-PixRealtime-'+new Date().toISOString().replace(/[:.]/g,'-'));
  fs.mkdirSync(backup,{recursive:true});
