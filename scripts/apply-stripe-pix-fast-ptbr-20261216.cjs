@@ -46,8 +46,8 @@ function patchCheckout(s){
   "import 'package:flutter/material.dart';\nimport 'package:flutter/services.dart';",
   'canal de idioma do Stripe');
  s=change(s,
-  'WidgetsBinding.instance.addObserver(this);\n    _configure();',
-  'WidgetsBinding.instance.addObserver(this);\n    AppState.instance.addListener(_onOrderPaid);\n    _configure();',
+  'WidgetsBinding.instance.addObserver(this);',
+  'WidgetsBinding.instance.addObserver(this);\n    AppState.instance.addListener(_onOrderPaid);',
   'ouvinte de pagamento confirmado');
  s=change(s,
   '  Future<void> _configure() async {',
@@ -92,8 +92,8 @@ function patchCheckout(s){
   "    } catch (_) {\n      if (mounted) {\n        final finishedWindow = DateTime.now().difference(_checkStarted ?? DateTime.now()).inSeconds >= 90;\n        if (finishedWindow || _finishingPayment) {\n          _webPaymentPoll?.cancel();\n          _finishingPayment = false;\n          setState(() {\n            paying = false;\n            error = 'Não foi possível atualizar seu pedido agora. Verifique novamente; não é necessário pagar outra vez.';\n          });\n        }\n        // A temporary Stripe/network outage must not stop automatic checks.\n      }\n    } finally {\n      _checkingPayment = false;\n    }",
   'resiliencia em falha temporaria na verificacao');
  s=change(s,
-  '    _webPaymentPoll?.cancel();\n    WidgetsBinding.instance.removeObserver(this);',
-  '    _webPaymentPoll?.cancel();\n    AppState.instance.removeListener(_onOrderPaid);\n    WidgetsBinding.instance.removeObserver(this);',
+  '    WidgetsBinding.instance.removeObserver(this);',
+  '    AppState.instance.removeListener(_onOrderPaid);\n    WidgetsBinding.instance.removeObserver(this);',
   'limpeza de listener do checkout');
  s=change(s,
   "              verify:()=>AppState.instance.refreshPayment(widget.orderId),",
@@ -146,7 +146,9 @@ function main(){
   const absolute=path.join(root,rel);
   const original=fs.readFileSync(absolute);
   const text=original.toString('utf8');
-  const next=patch(text);
+  // Git on Windows commonly checks out Dart files with CRLF. Match on LF,
+  // then restore the original line endings during the write.
+  const next=patch(text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n'));
   const bom=original[0]===239&&original[1]===187&&original[2]===191;
   const eol=text.includes('\r\n')?'\r\n':'\n';
   const updated=Buffer.from((bom?'\uFEFF':'')+next.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n/g,eol),'utf8');
