@@ -57,5 +57,4 @@
 
 /* The original form fields remain available to non-Pix operations. During
    Pix approval/payment only the validated premium fields above are shown. */
-.financeOperationV2 form:has(.ppManualPix)>label{display:none!important}
-.financeOperationV2 form:has(.ppManualPix)>.financeFormHint{display:none!important}
+
