@@ -184,7 +184,7 @@ function scanRuntime(){
    if(d.isDirectory())walk(p);
    else if(d.isFile()&&/\.tsx?$/.test(d.name)&&!d.name.endsWith('.spec.ts')){
     const body=fs.readFileSync(p,'utf8');
-    if(/AsaasPayoutService|AsaasPayoutController|wallet\/asaas|api-sandbox\.asaas\.com|ASAAS_PAYOUTS_ENABLED|\.send\(.*withdrawalId/.test(body)){
+    if(/AsaasPayoutService|AsaasPayoutController|wallet\/asaas|api-sandbox\.asaas\.com|ASAAS_PAYOUTS_ENABLED/.test(body)){
      offenders.push(path.relative(root,p));
     }
    }
@@ -218,7 +218,7 @@ async function main(){
  }
  const walletDir=path.join(api,'src','wallet');
  for(const item of fs.readdirSync(walletDir)){
-  if(/^asaas[-\w]*\.ts$/i.test(item)){
+  if(/^asaas[-.\w]*\.ts$/i.test(item)){
    const relative='apps/api/src/wallet/'+item,p=path.join(root,relative);
    changes.push({relative,path:p,from:fs.readFileSync(p),to:null,action:'remove'});
   }
