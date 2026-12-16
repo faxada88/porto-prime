@@ -58,8 +58,13 @@ function merged(local,ancestor,incoming,tmp,p){
   if(/^(<<<<<<< |=======|>>>>>>> )/m.test(r.stdout))throw Error('Conflito nao resolvido');
   return r.stdout;
  }
- if(r.status!==1)throw Error('Erro de mesclagem no arquivo '+p+': '+(r.stderr||r.error||''));
- console.log('Conflito em '+p+': aplicando somente marcadores conhecidos, sem substituir personalizacoes.');
+ if(r.error || typeof r.status !== 'number')throw Error('Falha ao iniciar mesclagem: '+(r.error||''));
+ // git merge-file devolve o numero de blocos em conflito (pode ser maior que 1).
+ // Usa sempre o conteudo original para a integracao conservadora.
+ if(r.status>127 || !/^(<<<<<<< |=======|>>>>>>> )/m.test(r.stdout||'')){
+  throw Error('Mesclagem nao reconhecida em '+p+' (codigo '+r.status+'): '+(r.stderr||'sem marcadores de conflito'));
+ }
+ console.log('Conflito em '+p+' ('+r.status+' blocos): aplicando somente marcadores conhecidos, sem substituir personalizacoes.');
  return p===admin?adminFallback(local):specFallback(local,incoming);
 }
 function validate(p,s){
