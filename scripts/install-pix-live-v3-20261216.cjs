@@ -60,10 +60,10 @@ function editPanel(s){
  }
  // The legacy required textarea remains for credits and manual withdrawals,
  // but not for status changes handled by the new modal's required textarea.
- if(!s.includes("{operation!=='status'&&<label>Motivo obrigatório")){
+ if(!s.includes("{operation!=='status'&&<label>")){
   const {tree,children}=formChildren();
   const labels=children.filter(n=>ts.isJsxElement(n)&&n.openingElement.tagName.getText(tree)==='label'&&
-    n.getText(tree).includes('Motivo obrigatório')&&n.getText(tree).includes("change('reason'"));
+    n.getText(tree).includes('textarea required')&&n.getText(tree).includes("change('reason'"));
   if(labels.length!==1)throw Error('Campo antigo de motivo nao identificado para preservar outras operacoes.');
   const n=labels[0],text=n.getText(tree);
   s=s.slice(0,n.getStart(tree))+"{operation!=='status'&&"+text+"}"+s.slice(n.end);
@@ -77,9 +77,9 @@ function editPanel(s){
  // Hidden HTML required fields still block form submission; remove only
  // duplicates of the new bank-confirmation / reference controls.
  discardLegacy(t=>t.includes("field('reference'")&&t.includes("form.nextStatus==='PAID'"),'referencia e checkbox de pagamento');
- discardLegacy(t=>t.includes('Conferência do beneficiário:')&&t.includes("operation==='status'"),'conferencia do beneficiario');
- discardLegacy(t=>t.includes('Aprovar reserva o saque para pagamento manual.')&&t.includes('PROCESSING'),'aviso de aprovacao');
- discardLegacy(t=>t.includes('O valor reservado será devolvido à carteira')&&t.includes('REJECTED'),'aviso de rejeicao');
+ discardLegacy(t=>t.includes('Copiar chave Pix')&&t.includes("operation==='status'"),'conferencia do beneficiario');
+ discardLegacy(t=>t.includes('Aprovar reserva')&&t.includes('PROCESSING'),'aviso de aprovacao');
+ discardLegacy(t=>t.includes('REJECTED')&&t.includes('financeFormHint')&&t.includes('devolvido'),'aviso de rejeicao');
  ast();
  return s;
 }
