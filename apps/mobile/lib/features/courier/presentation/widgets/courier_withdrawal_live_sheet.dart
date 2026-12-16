@@ -46,7 +46,9 @@ class _CourierWithdrawalLiveSheetState extends State<CourierWithdrawalLiveSheet>
   Future<void> _refresh() async {
     final state = AppState.instance;
     if (!mounted || _fetching || !state.isCourier ||
-        state.user?['id']?.toString() != _ownerId) return;
+        state.user?['id']?.toString() != _ownerId) {
+      return;
+    }
     _fetching = true;
     try {
       await state.loadWallet();
@@ -64,7 +66,7 @@ class _CourierWithdrawalLiveSheetState extends State<CourierWithdrawalLiveSheet>
   }
 
   String _currency(double value) =>
-      'R$ ${value.toStringAsFixed(2).replaceAll('.', ',')}';
+      'R$ ${value.toStringAsFixed(2).replaceAll(".", ",")}';
 
   Map<String, dynamic>? _record(AppState state) {
     if (!state.isCourier || state.user?['id']?.toString() != _ownerId) return null;
@@ -235,7 +237,7 @@ class _CourierWithdrawalLiveSheetState extends State<CourierWithdrawalLiveSheet>
                     const SizedBox(height: 7),
                     TextButton.icon(
                       onPressed: () async {
-                        final ok = await launchUrl(receipt!,
+                        final ok = await launchUrl(receipt,
                             mode: LaunchMode.externalApplication);
                         if (!ok && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
