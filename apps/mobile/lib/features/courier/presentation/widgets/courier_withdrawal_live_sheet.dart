@@ -235,7 +235,7 @@ class _CourierWithdrawalLiveSheetState extends State<CourierWithdrawalLiveSheet>
                     const SizedBox(height: 7),
                     TextButton.icon(
                       onPressed: () async {
-                        final ok = await launchUrl(receipt,
+                        final ok = await launchUrl(receipt!,
                             mode: LaunchMode.externalApplication);
                         if (!ok && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
