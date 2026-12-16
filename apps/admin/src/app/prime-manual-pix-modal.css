@@ -45,3 +45,12 @@
 .ppManualPix__confirmation{display:flex!important;align-items:flex-start!important;gap:11px!important;padding:15px!important;border-radius:12px;background:#fff8ed;border:1px solid #ead7b4;color:#54472a}
 .financeOperationV2 .ppManualPix__confirmation input[type=checkbox]{appearance:auto;width:18px;height:18px;min-height:18px;flex-shrink:0;accent-color:#087864;margin-top:2px;padding:0}
 .ppManualPix__confirmation>span{display:flex;flex-direction:column;gap:5px}.ppManualPix__confirmation strong{font-size:12px;color:#55452e}.ppManualPix__confirmation small{font-size:11px;line-height:1.55;color:#7a6851;font-weight:500}
+
+/* Response presets and real-bank transaction fields, scoped to Pix modals. */
+.ppManualPix__required{font-size:10px;font-weight:800;color:#8f5b25;background:#fff4e1;padding:3px 8px;border-radius:999px;align-self:flex-start;display:inline-block;margin-left:7px}
+.ppManualPix__bank{display:flex;flex-direction:column;gap:13px;padding:17px;background:#f4f9fa;border:1px solid #e3eaee;border-radius:13px}
+.ppManualPix__bank .ppManualPix__sectionTitle{padding-bottom:5px}
+.financeOperationV2:has(.ppManualPix) .ppManualPix__field select{cursor:pointer;font-weight:620;background:#fff}
+.financeOperationV2:has(.ppManualPix) .ppManualPix__field textarea{min-height:72px}
+.financeOperationV2:has(.ppManualPix) .ppManualPix__section{box-shadow:0 4px 16px #193b4505}
+.financeOperationV2:has(.ppManualPix) .financeOperationActions button:not(.secondary):focus-visible,.ppManualPix__key button:focus-visible{outline:3px solid #55ad9e;outline-offset:2px}
