@@ -1,5 +1,6 @@
 'use client';
 import {Activity,ArrowRight,Bike,CheckCircle2,ClipboardList,Layers3,Package,Search,TrendingUp,Users,Wallet} from 'lucide-react';
+import type {LucideIcon} from 'lucide-react';
 import {orderDisplayNumber} from './order-display-number';
 
 type Row=Record<string,any>;
@@ -16,7 +17,7 @@ const statLabel:Record<string,string>={
  PREPARING:'Em preparação',READY_FOR_PICKUP:'Pronto para retirada',COURIER_ASSIGNED:'Motoboy designado',
  PICKED_UP:'Retirado',OUT_FOR_DELIVERY:'Em rota',DELIVERED:'Entregue',CANCELED:'Cancelado'
 };
-function Metric({icon:Icon,title,value,description,tone}:{icon:typeof Activity;title:string;value:number;description:string;tone:string}){
+function Metric({icon:Icon,title,value,description,tone}:{icon:LucideIcon;title:string;value:number;description:string;tone:string}){
  return <article className={'ppRefMetric ppRefMetric--'+tone}>
   <span className="ppRefMetricIcon"><Icon size={22} strokeWidth={1.8}/></span>
   <div className="ppRefMetricText"><h3>{title}</h3><strong>{num(value)}</strong><p>{description}</p></div>
