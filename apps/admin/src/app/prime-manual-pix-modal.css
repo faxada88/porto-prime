@@ -54,3 +54,8 @@
 .financeOperationV2:has(.ppManualPix) .ppManualPix__field textarea{min-height:72px}
 .financeOperationV2:has(.ppManualPix) .ppManualPix__section{box-shadow:0 4px 16px #193b4505}
 .financeOperationV2:has(.ppManualPix) .financeOperationActions button:not(.secondary):focus-visible,.ppManualPix__key button:focus-visible{outline:3px solid #55ad9e;outline-offset:2px}
+
+/* The original form fields remain available to non-Pix operations. During
+   Pix approval/payment only the validated premium fields above are shown. */
+.financeOperationV2 form:has(.ppManualPix)>label{display:none!important}
+.financeOperationV2 form:has(.ppManualPix)>.financeFormHint{display:none!important}
