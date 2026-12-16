@@ -140,15 +140,20 @@ function patchCheckout(s){
   '    WidgetsBinding.instance.removeObserver(this);',
   '    AppState.instance.removeListener(_onOrderPaid);\n    WidgetsBinding.instance.removeObserver(this);',
   'limpeza de listener do checkout');
- s=change(s,
-  "              verify:()=>AppState.instance.refreshPayment(widget.orderId),",
-  [
-   "              verify:()async{final status=await AppState.instance.checkPaymentStatus(widget.orderId);return status['paid']==true;},",
-   '              paymentUpdates:AppState.instance,',
-   '              isConfirmed:()=>AppState.instance.orders.any((order)=>',
-   "                order is Map && order['id']?.toString()==widget.orderId && order['paymentStatus']=='PAID'),"
-  ].join('\n'),
-  'confirmacao rapida do Pix sem recarga dupla');
+ // Keep local verify callbacks when customized; add only the new event bridge.
+ if(!s.includes('paymentUpdates:AppState.instance')){
+  const matches=s.match(/NativePixModal\s*\(/g)||[];
+  if(matches.length!==1)throw Error('Janela Pix nao localizada de modo unico. Nenhum arquivo alterado.');
+  const args=[
+   'paymentUpdates:AppState.instance,',
+   'isConfirmed:()=>AppState.instance.orders.any((order)=>',
+   "  order is Map && order['id']?.toString()==widget.orderId && order['paymentStatus']=='PAID'),"
+  ].join('\n              ');
+  s=s.replace(/NativePixModal\s*\(/,found=>found+'\n              '+args+'\n              ');
+ }
+ s=s.replace(/verify\s*:\s*\(\)\s*=>\s*AppState\.instance\.refreshPayment\s*\(\s*widget\.orderId\s*\)/,
+  "verify:()async{final status=await AppState.instance.checkPaymentStatus(widget.orderId);return status['paid']==true;}");
+
  s=change(s,
   "      const merchant=String.fromEnvironment('STRIPE_APPLE_MERCHANT_ID');\n      await Stripe.instance.initPaymentSheet(",
   "      final initialLanguage=AppLanguage.instance.locale.toLanguageTag();\n      await _setStripeNativeLocale('pt-BR');\n      try {\n      const merchant=String.fromEnvironment('STRIPE_APPLE_MERCHANT_ID');\n      await Stripe.instance.initPaymentSheet(",
