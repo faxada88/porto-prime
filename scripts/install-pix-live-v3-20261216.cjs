@@ -27,7 +27,7 @@ function closing(s,open,left,right){
   if(line){if(ch==='\n')line=false;continue;}
   if(block){if(ch==='*'&&next==='/'){block=false;i++;}continue;}
   if(quote){if(escaped){escaped=false;continue;}if(ch==='\\'){escaped=true;continue;}if(ch===quote)quote='';continue;}
-  if(ch==='/'&&next==='/'){block=true;i++;continue;}
+  if(ch==='/'&&next==='*'){block=true;i++;continue;}
   if(ch==='/'&&next==='/'){line=true;i++;continue;}
   if(ch==='"'||ch==="'"){quote=ch;continue;}
   if(ch===left)level++;
@@ -139,7 +139,7 @@ function verify(command,folder,flutter=false){
 function main(){
  if(process.platform!=='win32')throw Error('Execute somente no PowerShell do Windows.');
  const changes=[];
- for(const [relative,fn] of [[F.panel,editPanel],[F.courier,editCourier],[F.state,editState]]){
+ for(const [relative,fn] of [[F.panel,editPanel],[F.courier,editCourier]]){
   const absolute=path.join(root,relative),original=fs.readFileSync(absolute),local=original.toString('utf8');
   const next=fn(local),bom=original[0]===239&&original[1]===187&&original[2]===191;
   const newline=local.includes('\r\n')?'\r\n':'\n';
@@ -170,7 +170,7 @@ function main(){
  try{
   for(const x of updates){fs.mkdirSync(path.dirname(x.absolute),{recursive:true});done.push(x);fs.writeFileSync(x.absolute,x.updated);console.log('ATUALIZADO: '+x.relative);}
   verify('npx tsc --noEmit','apps/admin');
-  verify('flutter analyze --no-pub lib/core/state/app_state.dart lib/features/courier/presentation/pages/courier_page.dart lib/features/courier/presentation/widgets/courier_withdrawal_live_sheet.dart','apps/mobile',true);
+  verify('flutter analyze --no-pub lib/features/courier/presentation/pages/courier_page.dart lib/features/courier/presentation/widgets/courier_withdrawal_live_sheet.dart','apps/mobile',true);
  }catch(e){
   for(const x of done.reverse()){if(x.original===null)fs.rmSync(x.absolute,{force:true});else fs.writeFileSync(x.absolute,x.original);}
   console.error('ROLLBACK COMPLETO. BACKUP: '+backup);
