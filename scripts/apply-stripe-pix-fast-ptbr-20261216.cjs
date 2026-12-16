@@ -87,10 +87,32 @@ function patchCheckout(s){
   'final paid = await AppState.instance.refreshPayment(widget.orderId);',
   "final result = await AppState.instance.checkPaymentStatus(widget.orderId);\n      final paid = result['paid'] == true;",
   'remover consultas duplicadas depois de confirmar');
- s=change(s,
-  "    } catch (_) {\n      if (mounted) {\n        _webPaymentPoll?.cancel();\n        _finishingPayment = false;\n        setState(() {\n          paying = false;\n          error = 'Não foi possível atualizar seu pedido agora. Verifique novamente; não é necessário pagar outra vez.';\n        });\n      }\n    } finally {\n      _checkingPayment = false;\n    }",
-  "    } catch (_) {\n      if (mounted) {\n        final finishedWindow = DateTime.now().difference(_checkStarted ?? DateTime.now()).inSeconds >= 90;\n        if (finishedWindow || _finishingPayment) {\n          _webPaymentPoll?.cancel();\n          _finishingPayment = false;\n          setState(() {\n            paying = false;\n            error = 'Não foi possível atualizar seu pedido agora. Verifique novamente; não é necessário pagar outra vez.';\n          });\n        }\n        // A temporary Stripe/network outage must not stop automatic checks.\n      }\n    } finally {\n      _checkingPayment = false;\n    }",
-  'resiliencia em falha temporaria na verificacao');
+ // Preserve customized local catch handlers: only prepend a narrowly scoped guard.
+ // A transient Stripe/network failure must not cancel the status timer before 90s.
+ if(!s.includes('// PORTO_PRIME_PIX_TRANSIENT_RETRY')) {
+  const begin=s.indexOf('Future<void> _checkWebPayment()');
+  const after=begin>=0?s.indexOf('void dispose()',begin):-1;
+  if(begin<0||after<0)throw Error('Estrutura diferente do checkout local: método de verificação. Nenhum arquivo alterado.');
+  const segment=s.slice(begin,after);
+  const matches=[...segment.matchAll(/catch\s*\([^)]*\)\s*\{/g)];
+  if(matches.length===1){
+   const match=matches[0];
+   const insertion=[
+    '',
+    '      // PORTO_PRIME_PIX_TRANSIENT_RETRY',
+    '      if (mounted && DateTime.now().difference(_checkStarted ?? DateTime.now()).inSeconds < 90) {',
+    '        return; // Keep polling: original catch behavior runs after the window.',
+    '      }'
+   ].join('\n');
+   s=s.slice(0,begin+match.index+match[0].length)+insertion+s.slice(begin+match.index+match[0].length);
+  } else if(matches.length===0) {
+   // Existing customer-specific handler may already treat transient failures.
+   console.log('PRESERVADO: tratador de erro personalizado na verificacao Pix.');
+  } else {
+   throw Error('Estrutura diferente do checkout local: tratamento de erro Pix. Nenhum arquivo alterado.');
+  }
+ }
+
  s=change(s,
   '    WidgetsBinding.instance.removeObserver(this);',
   '    AppState.instance.removeListener(_onOrderPaid);\n    WidgetsBinding.instance.removeObserver(this);',
