@@ -222,6 +222,7 @@ async function main(){
       cuts.push([statement.getStart(t),statement.end]);
     }
    }
+   if(ts.isExpressionStatement(statement)&&ts.isCallExpression(statement.expression)&&/^(vi|jest)\.mock$/.test(statement.expression.expression.getText(t))&&statement.expression.arguments[0]&&/asaas[-/.]/i.test(statement.expression.arguments[0].getText(t)))cuts.push([statement.getStart(t),statement.end]);
    if(ts.isFunctionDeclaration(statement)&&statement.name?.getText(t)==='automatic')cuts.push([statement.getStart(t),statement.end]);
    if(ts.isVariableStatement(statement)&&statement.declarationList.declarations.some(d=>d.name.getText(t)==='automatic'))cuts.push([statement.getStart(t),statement.end]);
    if(ts.isImportDeclaration(statement)&&/asaas[-/.]/i.test(statement.moduleSpecifier.getText(t)))cuts.push([statement.getStart(t),statement.end]);
