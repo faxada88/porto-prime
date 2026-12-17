@@ -107,8 +107,8 @@ class PaymentMethodPicker extends StatelessWidget {
  final String selected;
  final ValueChanged<String>? onSelect;
  @override Widget build(BuildContext context)=>Column(children:[
-  if(methods.contains('pix'))_option('pix','Pix','QR Code ou Copia e Cola',Icons.qr_code_2_rounded),
-  if(methods.contains('card')||methods.contains('link'))_option('card','Cartão e carteiras','Formulário oficial Stripe. Carteiras aparecem em aparelhos compatíveis.',Icons.credit_card_rounded),
+  if(methods.contains('pix'))_option('pix','Pix','Escaneie o QR Code ou use o Pix Copia e Cola.',Icons.qr_code_2_rounded),
+  if(methods.contains('card')||methods.contains('link'))_option('card','Cartão e carteiras','Pagamento à vista. Carteiras digitais em dispositivos compatíveis.',Icons.credit_card_rounded),
  ]);
  Widget _option(String value,String title,String subtitle,IconData icon){
   final active=selected==value;
@@ -118,11 +118,19 @@ class PaymentMethodPicker extends StatelessWidget {
      child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),
       border:Border.all(color:active?AppColors.ocean700:AppColors.stroke,width:active?1.5:1)),
       child:Row(children:[
-       Icon(icon,size:25,color:active?AppColors.ocean700:AppColors.muted),const SizedBox(width:13),
+       AnimatedContainer(
+        duration:const Duration(milliseconds:180),
+        padding:const EdgeInsets.all(10),
+        decoration:BoxDecoration(
+         color:active?AppColors.ocean700:AppColors.canvas,
+         borderRadius:BorderRadius.circular(14),
+        ),
+        child:Icon(icon,size:22,color:active?Colors.white:AppColors.muted),
+       ),const SizedBox(width:12),
        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         PrimeText(title,style:const TextStyle(fontSize:14,fontWeight:FontWeight.w800)),const SizedBox(height:4),
-        PrimeText(subtitle,style:const TextStyle(fontSize:11,height:1.5,color:AppColors.muted)),
-       ])),const SizedBox(width:10),Icon(active?Icons.radio_button_checked:Icons.radio_button_unchecked,size:21,color:active?AppColors.ocean700:AppColors.subtle),
+        PrimeText(subtitle,style:const TextStyle(fontSize:12,height:1.4,color:AppColors.muted)),
+       ])),const SizedBox(width:10),Icon(active?Icons.check_circle_rounded:Icons.radio_button_unchecked,size:21,color:active?AppColors.ocean700:AppColors.subtle),
       ])),
     ),
    ),

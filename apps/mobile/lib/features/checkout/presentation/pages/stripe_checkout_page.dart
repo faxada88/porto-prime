@@ -190,8 +190,9 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
       const merchant=String.fromEnvironment('STRIPE_APPLE_MERCHANT_ID');
       await Stripe.instance.initPaymentSheet(paymentSheetParameters:SetupPaymentSheetParameters(
         paymentIntentClientSecret:widget.clientSecret,merchantDisplayName:'Porto Prime',
+        primaryButtonLabel:translateLabel('Pagar agora'),
         billingDetails:const BillingDetails(address:Address(country:'BR',city:null,line1:null,line2:null,postalCode:null,state:null)),
-        style:ThemeMode.light,appearance:const PaymentSheetAppearance(colors:PaymentSheetAppearanceColors(primary:AppColors.ocean700)),
+        style:ThemeMode.light,appearance:const PaymentSheetAppearance(colors:PaymentSheetAppearanceColors(primary:AppColors.ocean700,background:AppColors.surface,componentBackground:AppColors.canvas,componentBorder:AppColors.stroke,componentText:AppColors.ink),shapes:PaymentSheetShape(borderRadius:14,borderWidth:1)),
         allowsDelayedPaymentMethods:false,
         paymentMethodOrder:const ['card','link'],
         returnURL:'portoprime://stripe-redirect',

@@ -17,6 +17,8 @@ class AppLanguage extends ChangeNotifier {
   SharedPreferences? _preferences;
 
   static const Map<String, Map<String, String>> _curated = {
+"Escaneie o QR Code ou use o Pix Copia e Cola.": {"es":"Escanea el código QR o copia y pega el código Pix.","en":"Scan the QR code or copy and paste the Pix code."},
+"Pagamento à vista. Carteiras digitais em dispositivos compatíveis.": {"es":"Pago único. Billeteras digitales en dispositivos compatibles.","en":"Pay in full. Digital wallets on supported devices."},
 "Ajuda": {"es":"Ayuda","en":"Help"},
 "Ver detalhes do pedido": {"es":"Ver detalles del pedido","en":"View order details"},
 "Pedido entregue às": {"es":"Pedido entregado a las","en":"Order delivered at"},
