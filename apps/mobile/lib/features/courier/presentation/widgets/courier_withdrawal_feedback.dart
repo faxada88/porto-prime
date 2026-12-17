@@ -20,7 +20,7 @@ class CourierWithdrawalFeedback extends StatelessWidget {
   static const sea = Color(0xFF00A99B);
 
   String money(double value) =>
-      'R$ ' + value.toStringAsFixed(2).replaceAll('.', ',');
+      'R\$ ' + value.toStringAsFixed(2).replaceAll('.', ',');
 
   @override
   Widget build(BuildContext context) {
