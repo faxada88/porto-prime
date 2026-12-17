@@ -1,3 +1,4 @@
+import '../../../../core/widgets/prime_login_form.dart';
 import 'password_recovery_form.dart';
 import '../../../../core/navigation/app_nav.dart';
 import '../../../../core/widgets/porto_conta_visitante.dart';
@@ -1251,60 +1252,41 @@ Future<void> _auth(BuildContext context) async {
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withValues(alpha: .52),
-    builder: (ctx) => PrimeIdentitySheet(
-      children: [
-        PrimeLoginIntro(onClose:()=>Navigator.pop(ctx)),
-        const SizedBox(height: 20),
-        _PremiumField(
-          controller: email,
-          label: 'E-mail',
-          hint: 'seuemail@exemplo.com',
-          icon: AppIcons.alternate_email_rounded,
-          keyboardType: TextInputType.emailAddress,
-        ),
-        const SizedBox(height: 11),
-        _PremiumField(
-          controller: password,
-          label: 'Senha',
-          hint: 'Sua senha de acesso',
-          icon: AppIcons.key_rounded,
-          secret: true,
-        ),
-        const SizedBox(height: 6),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: () {
-              if (ModalRoute.of(ctx)?.isCurrent != true) {
-                return;
-              }
-              FocusScope.of(ctx).unfocus();
-              Navigator.of(ctx).pop<bool>(true);
-            },
-            icon: const Icon(AppIcons.help_outline_rounded, size: 17),
-            label: const PrimeText('Esqueci minha senha'),
-          ),
-        ),
-        const SizedBox(height: 6),
-        _LoginSubmit(
-          context: ctx,
-          label: 'Entrar na Porto Prime',
-          onSubmit: () async {
-            await AppState.instance.login(email.text, password.text);
-            if (ctx.mounted && ModalRoute.of(ctx)?.isCurrent == true) {
-              Navigator.pop(ctx);
-            }
-          },
-        ),
-        const SizedBox(height: 12),
-        TextButton.icon(onPressed:(){Navigator.pop(ctx);_publicSupport(context,topic:'ACCESS');},
-          icon:const Icon(AppIcons.help,size:17),label:const PrimeText('Preciso de ajuda para entrar')),
-        TextButton(onPressed: () {
+    builder: (ctx) => AnimatedBuilder(
+      animation: AppState.instance,
+      builder: (_, _) => PrimeLoginForm(
+        email: email,
+        password: password,
+        busy: AppState.instance.loading,
+        error: AppState.instance.error == null
+            ? null
+            : _InlineNotice(
+                icon: AppIcons.error_outline_rounded,
+                text: AppState.instance.error!,
+                background: AppColors.peach,
+                foreground: AppColors.coralStrong,
+              ),
+        onClose: () => Navigator.pop(ctx),
+        onRecover: () {
+          if (ModalRoute.of(ctx)?.isCurrent != true) return;
+          FocusScope.of(ctx).unfocus();
+          Navigator.of(ctx).pop<bool>(true);
+        },
+        onSubmit: () async {
+          await AppState.instance.login(email.text, password.text);
+          if (ctx.mounted && ModalRoute.of(ctx)?.isCurrent == true) {
+            Navigator.pop(ctx);
+          }
+        },
+        onSupport: () {
+          Navigator.pop(ctx);
+          _publicSupport(context, topic: 'ACCESS');
+        },
+        onCreate: () {
           Navigator.pop(ctx);
           _accountMenu(context);
-        }, child: const PrimeText('Ainda não tenho conta • Cadastrar')),
-
-      ],
+        },
+      ),
     ),
   );
 
@@ -1408,66 +1390,6 @@ class _PremiumFieldState extends State<_PremiumField> {
             borderSide:
                 const BorderSide(color: AppColors.ocean, width: 1.5),
           ),
-        ),
-      );
-}
-
-class _LoginSubmit extends StatelessWidget {
-  const _LoginSubmit({
-    required this.context,
-    required this.label,
-    required this.onSubmit,
-  });
-
-  final BuildContext context;
-  final String label;
-  final Future<void> Function() onSubmit;
-
-  @override
-  Widget build(BuildContext _) => AnimatedBuilder(
-        animation: AppState.instance,
-        builder: (_, _) => Column(
-          children: [
-            if (AppState.instance.error != null) ...[
-              _InlineNotice(
-                icon: AppIcons.error_outline_rounded,
-                text: AppState.instance.error!,
-                background: AppColors.peach,
-                foreground: AppColors.coralStrong,
-              ),
-              const SizedBox(height: 10),
-            ],
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor:AppColors.ocean900,
-                  padding:const EdgeInsets.symmetric(horizontal:18,vertical:17)),
-                onPressed: AppState.instance.loading
-                    ? null
-                    : () async {
-                        try {
-                          await onSubmit();
-                        } catch (_) {}
-                      },
-                icon: AppState.instance.loading
-                    ? const SizedBox.shrink()
-                    : const Icon(AppIcons.login_rounded, size: 20),
-                label: AppState.instance.loading
-                    ? const SizedBox(
-                        width: 21,
-                        height: 21,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : PrimeText(
-                        label,
-                        style: const TextStyle(fontWeight: AppFontWeight.display),
-                      ),
-              ),
-            ),
-          ],
         ),
       );
 }
