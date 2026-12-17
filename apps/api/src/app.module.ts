@@ -1,3 +1,4 @@
+import { ReferralModule } from './referrals/referral.module.js';
 import {OrderCancellationModule} from './cancellation/order-cancellation.module.js';
 import {SupportModule} from './support/support.module.js';
 import {PartnersModule} from './partners/partners.module.js';
@@ -24,6 +25,7 @@ import { WalletModule } from './wallet/wallet.module.js';
 @Module({
   imports: [
     PrismaModule,
+    ReferralModule,
     HealthModule,
     AuthModule,
     RealtimeModule,

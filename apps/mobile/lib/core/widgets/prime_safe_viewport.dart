@@ -6,6 +6,6 @@ class PrimeSafeViewport extends StatelessWidget {
   const PrimeSafeViewport({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => ColoredBox(color: const Color(0xFFF6F9FA),
+  Widget build(BuildContext context) => ColoredBox(color: const Color(0xFFF5F8F6),
     child: SafeArea(child: child));
 }

@@ -11,7 +11,7 @@ class PrimeCategory3D extends StatefulWidget {
 }
 class _PrimeCategory3DState extends State<PrimeCategory3D> {
  ImageStream? _stream;ImageStreamListener? _listener;ImageInfo? _info;
- @override void didChangeDependencies(){super.didChangeDependencies();if(_stream!=null)return;_stream=const AssetImage(PrimeCategory3D.asset).resolve(createLocalImageConfiguration(context));_listener=ImageStreamListener((image,_){if(mounted)setState((){_info?.dispose();_info=image;});},onError:(Object _,StackTrace? __){});_stream!.addListener(_listener!);}
+ @override void didChangeDependencies(){super.didChangeDependencies();if(_stream!=null)return;_stream=const AssetImage(PrimeCategory3D.asset).resolve(createLocalImageConfiguration(context));_listener=ImageStreamListener((image,_){if(mounted)setState((){_info?.dispose();_info=image;});},onError:(Object _,StackTrace? _){});_stream!.addListener(_listener!);}
  @override void dispose(){if(_listener!=null)_stream?.removeListener(_listener!);_info?.dispose();super.dispose();}
  @override Widget build(BuildContext context){final index=PrimeCategory3D.keys.indexOf(widget.iconKey??'');return _info==null||index<0?widget.fallback:ExcludeSemantics(child:CustomPaint(painter:_AtlasIcon(_info!.image,index),size:const Size(80,80)));}
 }

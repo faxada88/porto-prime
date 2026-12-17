@@ -86,7 +86,7 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: AppState.instance,
-    builder: (_, __) {
+    builder: (_, _) {
       final state = AppState.instance;
       if (state.isCourier) return const CourierPage();
 
@@ -118,10 +118,7 @@ class _AppShellState extends State<AppShell> {
             final viewer=state.user?['id'];
             try{await Future.wait([state.loadOrders(),state.loadActiveOrder()]);}catch(_){}
             if(!context.mounted||!state.loggedIn||state.user?['id']!=viewer)return;
-            final active=customerLiveOrder(state);
-            final visible=state.orders.whereType<Map>().where((o)=>o['adminDeletedAt']==null).toList()
-              ..sort((a,b)=>'${b['createdAt']}'.compareTo('${a['createdAt']}'));
-            final order=active??(visible.isEmpty?null:Map<String,dynamic>.from(visible.first));
+            final order=customerLiveOrder(state);
             Navigator.of(context).push(MaterialPageRoute(builder:(_)=>order==null?const OrdersPage():OrderTrackingPage(orderId:order['id'].toString())));
           },
         ),

@@ -45,7 +45,7 @@ class _CourierPhotoCardState extends State<CourierPhotoCard>{
     finally{if(mounted)setState(()=>saving=false);}
   }
   @override
-  Widget build(BuildContext context)=>AnimatedBuilder(animation:AppState.instance,builder:(_,__){
+  Widget build(BuildContext context)=>AnimatedBuilder(animation:AppState.instance,builder:(_,_){
     final photo=widget.onSelected!=null?widget.initialPhoto:AppState.instance.courierProfile['profilePhoto']?.toString();
     return PrimePhotoProfileCard(photo:photo,registration:widget.onSelected!=null,saving:saving,onChoose:choose);
   });

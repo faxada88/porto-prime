@@ -57,7 +57,7 @@ class CourierWaitingPanel extends StatelessWidget {
               const SizedBox(height: 6),
               Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 310),
                 child: const PrimeText('Você está disponível. Avisaremos assim que chegar uma nova oportunidade.',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF617D89))))),
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF16858B))))),
             ],
             const SizedBox(height: 18),
             _WaitingSummary(summary: summary, onlineTime: onlineTime,
@@ -75,12 +75,12 @@ class _WaitingCoastPainter extends CustomPainter {
       ..cubicTo(size.width * .11, size.height * .60, size.width * .15, size.height * .68, size.width * .35, size.height * .69)
       ..cubicTo(size.width * .65, size.height * .75, size.width * .77, size.height * .67, size.width, size.height * .57)
       ..lineTo(size.width, size.height)..lineTo(0, size.height)..close();
-    canvas.drawPath(left, Paint()..color = const Color(0x0D30B8A7));
+    canvas.drawPath(left, Paint()..color = const Color(0x0D75AEAA));
     final right = Path()..moveTo(0, size.height * .69)
       ..cubicTo(size.width * .30, size.height * .69, size.width * .42, size.height * .81, size.width * .73, size.height * .72)
       ..cubicTo(size.width * .90, size.height * .67, size.width * .82, size.height * .55, size.width, size.height * .54)
       ..lineTo(size.width, size.height)..lineTo(0, size.height)..close();
-    canvas.drawPath(right, Paint()..color = const Color(0x0C21AFA2));
+    canvas.drawPath(right, Paint()..color = const Color(0x0C75AEAA));
   }
   @override bool shouldRepaint(covariant _WaitingCoastPainter oldDelegate) => false;
 }
@@ -104,7 +104,7 @@ class _WaitingSummary extends StatelessWidget {
         child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
           child: large ? Row(children: [
             Container(width: 30, height: 30,
-              decoration: const BoxDecoration(color: Color(0xFFEEF6F6), shape: BoxShape.circle),
+              decoration: const BoxDecoration(color: Color(0xFFF5F8F6), shape: BoxShape.circle),
               child: Icon(icon, color: courierGreen, size: 18)),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -112,18 +112,18 @@ class _WaitingSummary extends StatelessWidget {
                 fontWeight: FontWeight.w800, color: courierInk)),
               const SizedBox(height: 4),
               PrimeText(label, style: const TextStyle(fontSize: 10.5, height: 1.35,
-                color: Color(0xFF66818C))),
+                color: Color(0xFF16858B))),
             ])),
           ]) : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(width: 30, height: 30,
-              decoration: const BoxDecoration(color: Color(0xFFEEF6F6), shape: BoxShape.circle),
+              decoration: const BoxDecoration(color: Color(0xFFF5F8F6), shape: BoxShape.circle),
               child: Icon(icon, color: courierGreen, size: 18)),
             const SizedBox(height: 8),
             PrimeText(value, style: const TextStyle(fontSize: 16, height: 1.3,
               fontWeight: FontWeight.w800, color: courierInk)),
             const SizedBox(height: 4),
             PrimeText(label, style: const TextStyle(fontSize: 10, height: 1.35,
-              color: Color(0xFF66818C))),
+              color: Color(0xFF16858B))),
           ]))));
     final cells = [
       cell(AppIcons.wallet, money, 'Ganhos de hoje', onEarnings),
@@ -132,17 +132,17 @@ class _WaitingSummary extends StatelessWidget {
         child: cell(AppIcons.clock, time, 'Tempo online', null)),
     ];
     return Container(key: const ValueKey('courier_waiting_summary'), decoration: BoxDecoration(color: Colors.white,
-      borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFDAE8EB)),
-      boxShadow: const [BoxShadow(color: Color(0x08073E43), blurRadius: 18, offset: Offset(0, 5))]),
+      borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFDCE7E2)),
+      boxShadow: const [BoxShadow(color: Color(0x0800434D), blurRadius: 18, offset: Offset(0, 5))]),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
       child: large ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var i = 0; i < cells.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: Color(0xFFE6EEF0)), cells[i],
+          if (i > 0) const Divider(height: 1, color: Color(0xFFECF2EF)), cells[i],
         ],
       ]) : Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         for (var i = 0; i < cells.length; i++) ...[
           if (i > 0) const SizedBox(height: 52,
-            child: VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE6EEF0))),
+            child: VerticalDivider(width: 1, thickness: 1, color: Color(0xFFECF2EF))),
           Expanded(child: cells[i]),
         ],
       ]));
@@ -187,10 +187,10 @@ class _CourierSearchingRadarState extends State<CourierSearchingRadar> with Sing
         child: Center(child: Container(width: widget.size * .34, height: widget.size * .34,
           decoration: BoxDecoration(shape: BoxShape.circle,
             gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: widget.online ? const [Color(0xFF008D83), Color(0xFF005764)]
-                : const [Color(0xFFA9C8CB), Color(0xFF7B9DA3)]),
-            border: Border.all(color: widget.online ? const Color(0xFF7ACFC4) : const Color(0xFFD6E8E8), width: 4),
-            boxShadow: const [BoxShadow(color: Color(0x22067469), blurRadius: 20, offset: Offset(0, 5))]),
+              colors: widget.online ? const [Color(0xFF16858B), Color(0xFF005563)]
+                : const [Color(0xFFA6D6D2), Color(0xFF75AEAA)]),
+            border: Border.all(color: widget.online ? const Color(0xFFA6D6D2) : const Color(0xFFDCE7E2), width: 4),
+            boxShadow: const [BoxShadow(color: Color(0x22006B73), blurRadius: 20, offset: Offset(0, 5))]),
           child: Icon(Icons.delivery_dining_rounded, color: Colors.white,
             size: widget.size * .17)))))));
 }
@@ -201,7 +201,7 @@ class _RadarPainter extends CustomPainter {
   @override void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2;
-    final tint = online ? const Color(0xFF31B6A4) : const Color(0xFF9AB9BC);
+    final tint = online ? const Color(0xFF75AEAA) : const Color(0xFF75AEAA);
     final pulse = online ? (math.sin(orbit.value * math.pi * 4) + 1) / 2 : 0.0;
     for (var i = 5; i >= 1; i--) {
       final ring = radius * (.23 + i * .125);
@@ -279,7 +279,7 @@ class CourierUpdatesSheet extends StatelessWidget {
           final row = rows[i], read = readIds.contains(rows[i].id);
           return ListTile(contentPadding: const EdgeInsets.symmetric(vertical: 5),
             onTap: () => onSelect(row),
-            leading: CircleAvatar(backgroundColor: const Color(0xFFEAF6F0),
+            leading: CircleAvatar(backgroundColor: const Color(0xFFECF2EF),
               child: Icon(row.icon, color: courierGreen, size: 20)),
             title: PrimeText(row.title, style: TextStyle(fontSize: 14,
               fontWeight: read ? FontWeight.w500 : FontWeight.w800)),

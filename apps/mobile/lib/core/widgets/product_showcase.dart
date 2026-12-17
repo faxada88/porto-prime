@@ -31,7 +31,9 @@ class _ShowcaseState extends State<ProductShowcase> with WidgetsBindingObserver 
        !controller.hasClients || AppNav.instance.index.value != 0 ||
        ModalRoute.of(context)?.isCurrent == false || MediaQuery.disableAnimationsOf(context) ||
        MediaQuery.accessibleNavigationOf(context) || DateTime.now().difference(touched).inSeconds < 10 ||
-       controller.position.isScrollingNotifier.value) return;
+       controller.position.isScrollingNotifier.value) {
+     return;
+   }
    move(1);
   });
  }
@@ -141,11 +143,11 @@ class ShowcaseProductTile extends StatelessWidget {
   return Semantics(label: translateLabel(name), child: Container(
    clipBehavior: Clip.antiAlias,
    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(19),
-    border: Border.all(color: const Color(0xFFDDE8EA))),
+    border: Border.all(color: const Color(0xFFDCE7E2))),
    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     AspectRatio(aspectRatio: 1.16, child: Stack(fit: StackFit.expand, children: [
      ColoredBox(color: visual.background, child: url.isEmpty ? fallback : Image.network(url,
-      fit: BoxFit.cover, cacheWidth: 640, errorBuilder: (_, __, ___) => fallback)),
+      fit: BoxFit.cover, cacheWidth: 640, errorBuilder: (_, _, _) => fallback)),
      Positioned(top: 8, right: 8, child: ProductFavoriteButton(productId: id, owner: (state.user?['id'] ?? 'guest').toString())),
     ])),
     Expanded(child: Padding(padding: const EdgeInsets.all(12), child: Column(
@@ -159,8 +161,8 @@ class ShowcaseProductTile extends StatelessWidget {
       Text(r'R$ ' + price.toStringAsFixed(2).replaceAll('.', ','), maxLines: 1, overflow: TextOverflow.ellipsis,
        style: const TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w800, color: AppColors.ink)),
       const SizedBox(height: 10),
-      if (qty > 0) DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFEDF7F6),
-       borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFFB9D8D8))),
+      if (qty > 0) DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFF5F8F6),
+       borderRadius: BorderRadius.circular(13), border: Border.all(color: const Color(0xFFA6D6D2))),
        child: Row(children: [
         IconButton(tooltip: translateLabel('Diminuir quantidade'), onPressed: () => state.changeQty(id, -1),
          icon: const Icon(Icons.remove_rounded, size: 20)),

@@ -1,3 +1,5 @@
+import { requestRecovery, redeemRecovery } from './password-recovery.js';
+import { attachReferral } from '../referrals/referral.attach.js';
 import { EventEmitter } from 'node:events';
 import { reconcileCourierPresence } from './courier-presence.js';
 import {
@@ -41,6 +43,13 @@ export class AuthService {
   constructor(private readonly prisma: PrismaService, private readonly cpfHub: CpfHubService) {}
 
   readonly presenceEvents = new EventEmitter();
+
+  private existingAccountMessage(role: UserRole): string {
+    const type = role === UserRole.CUSTOMER ? 'Cliente'
+      : role === UserRole.COURIER ? 'Motoboy'
+      : role === UserRole.PARTNER ? 'Parceiro' : 'Administrador';
+    return `Este e-mail já está cadastrado como ${type}. Utilize outro e-mail para criar uma conta diferente ou entre com sua conta existente.`;
+  }
 
   async syncCourierPresence(courierId: string) {
     const result = await reconcileCourierPresence(this.prisma, courierId);
@@ -152,12 +161,12 @@ export class AuthService {
       const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
       if (!valid) return { valid: false, available: false };
 
-      const exists = await this.prisma.user.findUnique({
-        where: { email },
-        select: { id: true },
+      const exists = await this.prisma.user.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' } },
+        select: { id: true, role: true },
       });
 
-      return { valid: true, available: !exists };
+      return { valid: true, available: !exists, ...(exists ? { existingRole: exists.role } : {}) };
     }
 
     if (field === 'phone') {
@@ -376,25 +385,19 @@ export class AuthService {
     }
     const phone = normalizedPhone?.stored ?? null;
 
-    const existingIdentity = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { email },
-          ...(normalizedPhone ? [{ phone: { in: normalizedPhone.aliases } }] : []),
-        ],
-      },
-      select: {
-        email: true,
-        phone: true,
-      },
+    const existingEmail = await this.prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
+      select: { role: true },
     });
-
-    if (existingIdentity?.email === email) {
-      throw new ConflictException('E-mail já cadastrado');
+    if (existingEmail) {
+      throw new ConflictException(this.existingAccountMessage(existingEmail.role));
     }
-
-    if (normalizedPhone && existingIdentity?.phone && normalizedPhone.aliases.includes(existingIdentity.phone)) {
-      throw new ConflictException('Telefone já cadastrado');
+    if (normalizedPhone) {
+      const existingPhone = await this.prisma.user.findFirst({
+        where: { phone: { in: normalizedPhone.aliases } },
+        select: { id: true },
+      });
+      if (existingPhone) throw new ConflictException('Telefone já cadastrado');
     }
 
     let verifiedCpf: VerifiedCpf | undefined;
@@ -462,7 +465,7 @@ export class AuthService {
 
     const pix = data.role === UserRole.COURIER ? normalizePix(data.profileData?.pixKey, data.profileData?.pixKeyType) : null;
 
-    const user = await this.prisma.user.create({
+    const createUser = (db: any) => db.user.create({
       data: {
         name: verifiedCpf?.name ?? data.name.trim(),
         email,
@@ -513,78 +516,35 @@ export class AuthService {
       },
     });
 
+    const code = data.role === UserRole.COURIER ? data.profileData?.referralCode : null;
+    let user;
+    try {
+      user = code ? await this.prisma.$transaction(async tx => {
+        const created = await createUser(tx);
+        await attachReferral(tx, created.id, code);
+        return created;
+      }) : await createUser(this.prisma);
+    } catch (error: unknown) {
+      if ((error as { code?: string })?.code !== 'P2002') throw error;
+      const existing = await this.prisma.user.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' } },
+        select: { role: true },
+      });
+      throw new ConflictException(existing
+        ? this.existingAccountMessage(existing.role)
+        : 'Este e-mail ou telefone já está cadastrado. Confira seus dados.');
+    }
     return this.publicUser(user);
   }
 
-  async forgotPassword(data: ForgotPasswordDto) {
-    const email = data.email.trim().toLowerCase();
-
-    const user = await this.prisma.user.findUnique({
-      where: { email },
-      select: { id: true },
-    });
-
-    // Resposta neutra para não revelar se o e-mail existe.
-    if (!user) return { success: true };
-
-    const rawToken = randomBytes(32).toString('base64url');
-
-    await this.prisma.$transaction([
-      this.prisma.passwordResetToken.deleteMany({
-        where: { userId: user.id },
-      }),
-      this.prisma.passwordResetToken.create({
-        data: {
-          userId: user.id,
-          tokenHash: this.tokenHash(rawToken),
-          expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-        },
-      }),
-    ]);
-
-    return {
-      success: true,
-      resetToken:
-        process.env.NODE_ENV === 'production'
-          ? undefined
-          : rawToken,
-    };
+  // Porto Prime | Código de recuperação por e-mail v1.
+  async forgotPassword(data: ForgotPasswordDto, ip = 'internal') {
+    return requestRecovery(this.prisma, data.email, ip);
   }
 
-  async resetPassword(data: ResetPasswordDto) {
-    const row = await this.prisma.passwordResetToken.findUnique({
-      where: {
-        tokenHash: this.tokenHash(data.token),
-      },
-    });
-
-    if (
-      !row ||
-      row.usedAt ||
-      row.expiresAt <= new Date()
-    ) {
-      throw new BadRequestException(
-        'Link de recuperação inválido ou expirado',
-      );
-    }
-
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: row.userId },
-        data: {
-          passwordHash: this.hashPassword(data.password),
-        },
-      }),
-      this.prisma.passwordResetToken.update({
-        where: { id: row.id },
-        data: { usedAt: new Date() },
-      }),
-      this.prisma.authSession.deleteMany({
-        where: { userId: row.userId },
-      }),
-    ]);
-
-    return { success: true };
+  async resetPassword(data: ResetPasswordDto, ip = 'internal') {
+    return redeemRecovery(this.prisma, data.token, data.password, ip,
+      value => this.hashPassword(value));
   }
 
   private async issueSession(
@@ -656,10 +616,11 @@ export class AuthService {
         passwordHash: true,
         role: true,
         status: true,
+        adminDeletedAt: true,
       },
     });
 
-    if (!user || !this.verifyPassword(data.password, user.passwordHash)) {
+    if (!user || user.adminDeletedAt || !this.verifyPassword(data.password, user.passwordHash)) {
       throw new UnauthorizedException('E-mail ou senha inválidos');
     }
 
@@ -714,6 +675,7 @@ export class AuthService {
             phone: true,
             role: true,
             status: true,
+            adminDeletedAt: true,
           },
         },
       },
@@ -727,6 +689,9 @@ export class AuthService {
       throw new UnauthorizedException('Sessão inválida ou expirada');
     }
 
+    if (session.user.adminDeletedAt) {
+      throw new UnauthorizedException('Conta excluída pela administração');
+    }
     if (session.user.status !== UserStatus.ACTIVE && !(accountAccess && session.user.role === UserRole.COURIER)) {
       throw new ForbiddenException('Conta restrita. Consulte as orientações na sua conta.');
     }
@@ -769,6 +734,7 @@ export class AuthService {
             phone: true,
             role: true,
             status: true,
+            adminDeletedAt: true,
           },
         },
       },
@@ -783,6 +749,9 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token inválido ou expirado');
     }
 
+    if (session.user.adminDeletedAt) {
+      throw new UnauthorizedException('Conta excluída pela administração');
+    }
     if (session.user.status !== UserStatus.ACTIVE && session.user.role !== UserRole.COURIER) {
       throw new UnauthorizedException('Conta indisponível');
     }

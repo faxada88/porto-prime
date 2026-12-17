@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import 'courier_portrait.dart';
-import 'prime_brand.dart';
 
 /// Scrollable app-owned sheets; native camera/gallery remain managed by image_picker.
 class PrimeIdentitySheet extends StatelessWidget {
@@ -47,28 +46,28 @@ class PrimeLoginIntro extends StatelessWidget {
           colors: [Color(0xF5FFFFFF), Color(0xA6FFFFFF), Color(0x22FFFFFF)])),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [const Expanded(child: Text('PORTO PRIME', style: TextStyle(
-            color: Color(0xFF00656C), fontSize: 19, fontWeight: FontWeight.w800))),
+            color: Color(0xFF006B73), fontSize: 19, fontWeight: FontWeight.w800))),
             IconButton(tooltip: translateLabel('Fechar entrada'), onPressed: onClose,
-              icon: const Icon(Icons.close_rounded, color: Color(0xFF073E43)))]),
+              icon: const Icon(Icons.close_rounded, color: Color(0xFF00434D)))]),
           const SizedBox(height: 24),
           const PrimeText('Seu próximo pedido começa com você.', style: TextStyle(
             fontSize: 29, height: 1.1, letterSpacing: -.8,
-            fontWeight: FontWeight.w800, color: Color(0xFF073E43))),
+            fontWeight: FontWeight.w800, color: Color(0xFF00434D))),
           const SizedBox(height: 12),
           const PrimeText('Crie sua conta para pedir, acompanhar a entrega e usar todos os benefícios do Porto Prime.',
-            style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF657787))),
+            style: TextStyle(fontSize: 12, height: 1.5, color: Color(0xFF16858B))),
         ])),
     ])),
     const SizedBox(height: 24),
-    const Icon(Icons.workspace_premium_rounded, size: 38, color: Color(0xFFFFBB32)),
+    const Icon(Icons.workspace_premium_rounded, size: 38, color: Color(0xFFF6C64F)),
     const SizedBox(height: 14),
     const PrimeText('Bom ter você\naqui de novo.', textAlign: TextAlign.center,
       style: TextStyle(fontSize: 30, height: 1.12, letterSpacing: -.9,
-        fontWeight: FontWeight.w800, color: Color(0xFF073E43))),
+        fontWeight: FontWeight.w800, color: Color(0xFF00434D))),
     const SizedBox(height: 12),
     const PrimeText('Entre com seu e-mail e senha para continuar de onde parou.',
       textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF778596))),
+      style: TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF4E9495))),
   ]);
 }
 

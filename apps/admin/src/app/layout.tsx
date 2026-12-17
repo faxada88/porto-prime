@@ -4,6 +4,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import "./admin-premium.css";
 import "./admin-command-center.css";
+import "./admin-reference-dashboard.css";
+import "./porto-admin-ui.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

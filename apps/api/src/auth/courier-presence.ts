@@ -24,7 +24,7 @@ export async function reconcileCourierPresence(prisma: any, courierId: string) {
       await tx.deliveryOffer.updateMany({ where: { id: offer.id, status: 'PENDING' }, data: { status: 'CANCELED', canceledAt: now, respondedAt: now } });
       await tx.order.updateMany({ where: { id: offer.orderId, activeOfferId: offer.id, courierId: null }, data: { activeOfferId: null } });
     }
-    const delivery = isOnline && await tx.order.findFirst({ where: { courierId, OR: [{ adminDeletedAt: null, status: { notIn: ['DELIVERED', 'CANCELED'] } }, { cancellation: { is: { returnStatus: { in: ['REQUIRED', 'IN_TRANSIT', 'ARRIVED'] } } } }] }, select: { id: true } });
+    const delivery = isOnline && await tx.order.findFirst({ where: { courierId, OR: [{ adminDeletedAt: null, status: { notIn: ['DELIVERED', 'CANCELED'] } }, { cancellation: { is: { returnStatus: { in: ['PENDING_VERIFICATION','CHECK_PICKUP', 'REQUIRED', 'IN_TRANSIT', 'ARRIVED'] } } } }] }, select: { id: true } });
     const offer = isOnline && await tx.deliveryOffer.findFirst({ where: { courierId, status: 'PENDING', expiresAt: { gt: now }, order: { adminDeletedAt: null } }, select: { id: true } });
     const presenceStatus = !isOnline ? 'OFFLINE' : delivery ? 'DELIVERING' : offer ? 'OFFERED' : 'AVAILABLE';
     const updated = await tx.courierProfile.update({ where: { id: courierId }, data: {

@@ -44,7 +44,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: AppState.instance,
-    builder: (_, __) {
+    builder: (_, _) {
       final orders = AppState.instance.orders;
       final paid = orders.where((o) => o['paymentStatus'] == 'PAID').toList();
       final pending = orders
@@ -105,7 +105,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
                   borderRadius: BorderRadius.circular(AppRadius.xl),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x1A0A3C34),
+                      color: Color(0x1A00434D),
                       blurRadius: 28,
                       offset: Offset(0, 14),
                     ),
@@ -125,7 +125,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
                           ),
                           child: const Icon(
                             AppIcons.account_balance_wallet_rounded,
-                            color: Color(0xFF8CFFE4),
+                            color: Color(0xFFE2F2EE),
                           ),
                         ),
                         const Spacer(),
@@ -154,7 +154,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
                     const PrimeText(
                       'Total confirmado',
                       style: TextStyle(
-                        color: Color(0xFFB9D7D1),
+                        color: Color(0xFFA6D6D2),
                         fontSize: AppFontSize.caption,
                         fontWeight: AppFontWeight.strong,
                       ),
@@ -263,7 +263,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: const Color(0xFFE6EBE7)),
+                    border: Border.all(color: const Color(0xFFDCE7E2)),
                   ),
                   child: const Column(
                     children: [
@@ -311,7 +311,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: const Color(0xFF8CFFE4)),
+          Icon(icon, size: 18, color: const Color(0xFFE2F2EE)),
           const SizedBox(width: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,7 +327,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
               PrimeText(
                 label,
                 style: const TextStyle(
-                  color: Color(0xFFB9D7D1),
+                  color: Color(0xFFA6D6D2),
                   fontSize: AppFontSize.caption,
                   fontWeight: AppFontWeight.strong,
                 ),
@@ -365,7 +365,7 @@ class _PaymentsPageState extends State<PaymentsPage> {
           child: Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFFE6EBE7)),
+              border: Border.all(color: const Color(0xFFDCE7E2)),
               borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
             child: Row(
@@ -471,15 +471,17 @@ class _PaymentsPageState extends State<PaymentsPage> {
     if (confirm != true) return;
     try {
       final count = await AppState.instance.clearPendingOrders();
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: PrimeText('$count pendência(s) removida(s).')),
         );
+      }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: PrimeText(PrimeMessages.friendly(e))),
         );
+      }
     }
   }
 }

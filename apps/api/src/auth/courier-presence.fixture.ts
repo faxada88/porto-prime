@@ -16,6 +16,7 @@ export function presenceFixture() {
       upsert: vi.fn(async ({ where, create, update }: any) => {
         const d = devices.find(d => d.sessionId === where.sessionId);
         if (d) Object.assign(d, update); else devices.push(create);
+        return d ?? create;
       }),
       findFirst: vi.fn(async ({ where }: any) => devices.find(d => d.onlineRequested && d.lastHeartbeatAt > where.lastHeartbeatAt.gt && !d.session.revokedAt && d.session.refreshExpiresAt > where.session.refreshExpiresAt.gt && d.session.user.status === where.session.user.status) ?? null),
     },

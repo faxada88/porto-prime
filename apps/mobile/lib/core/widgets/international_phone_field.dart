@@ -25,7 +25,7 @@ class InternationalPhoneField extends StatelessWidget {
    header: const Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, 16),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
      PrimeText('Escolha seu país', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800,
-      color: Color(0xFF173E49))),
+      color: Color(0xFF00434D))),
      SizedBox(height: 6),
      PrimeText('Busque pelo nome ou código do país.', style: TextStyle(fontSize: 13,
       height: 1.4, color: AppColors.muted)),
@@ -34,20 +34,22 @@ class InternationalPhoneField extends StatelessWidget {
     flagSize: 26, backgroundColor: Colors.white,
     borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
     bottomSheetHeight: MediaQuery.sizeOf(context).height * .86,
-    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF173E49)),
-    searchTextStyle: const TextStyle(fontSize: 15, color: Color(0xFF173E49)),
+    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF00434D)),
+    searchTextStyle: const TextStyle(fontSize: 15, color: Color(0xFF00434D)),
     inputDecoration: PrimeInputDecoration(hintText: 'País ou código, como +55',
-     prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF397B87)),
-     filled: true, fillColor: const Color(0xFFF0F7F9),
+     prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF16858B)),
+     filled: true, fillColor: const Color(0xFFF5F8F6),
      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFD5E5EA))),
-     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFD5E5EA))))),
+     border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFDCE7E2))),
+     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFDCE7E2))))),
    onSelect: (country) {
     final raw = controller.text.trim();
     if (raw.startsWith('+')) {
      final parsed = parseInternationalPhone(raw, countryCode);
-     if (parsed != null) controller.value = TextEditingValue(text: parsed.formatNsn(),
+     if (parsed != null) {
+       controller.value = TextEditingValue(text: parsed.formatNsn(),
       selection: TextSelection.collapsed(offset: parsed.formatNsn().length));
+     }
     }
     onCountryChanged(country.countryCode);
     onChanged(controller.text);
@@ -67,8 +69,8 @@ class InternationalPhoneField extends StatelessWidget {
  @override Widget build(BuildContext context) {
   final country = Country.tryParse(countryCode) ?? Country.parse('BR');
   final name = country.getTranslatedName(context) ?? country.name;
-  return DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFF9FCFD),
-   borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFD7E6EB), width: 1.2)),
+  return DecoratedBox(decoration: BoxDecoration(color: const Color(0xFFFAFCFA),
+   borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFDCE7E2), width: 1.2)),
    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Material(color: Colors.transparent, child: InkWell(
      key: const ValueKey('phone-country-selector'), borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
@@ -81,15 +83,15 @@ class InternationalPhoneField extends StatelessWidget {
         const PrimeText('País / código', style: TextStyle(fontSize: 10.5, height: 1.2, color: AppColors.muted)),
         const SizedBox(height: 4),
         Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF173E49))),
+         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF00434D))),
        ])),
        const SizedBox(width: 10),
-       Text('+' + phoneDialCode(countryCode), style: const TextStyle(fontSize: 15,
-        fontWeight: FontWeight.w800, color: Color(0xFF245D6B))),
+       Text('+${phoneDialCode(countryCode)}', style: const TextStyle(fontSize: 15,
+        fontWeight: FontWeight.w800, color: Color(0xFF005563))),
        const SizedBox(width: 6),
-       const Icon(Icons.expand_more_rounded, size: 21, color: Color(0xFF397B87)),
+       const Icon(Icons.expand_more_rounded, size: 21, color: Color(0xFF16858B)),
       ])))),
-    const Divider(height: 1, indent: 14, endIndent: 14, color: Color(0xFFE0EBEF)),
+    const Divider(height: 1, indent: 14, endIndent: 14, color: Color(0xFFDCE7E2)),
     TextFormField(
      key: const ValueKey('international-phone-number'),
      controller: controller, keyboardType: TextInputType.phone,
@@ -101,10 +103,10 @@ class InternationalPhoneField extends StatelessWidget {
       LengthLimitingTextInputFormatter(40),
      ],
      onChanged: changed, validator: validator,
-     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF173E49)),
+     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF00434D)),
      decoration: PrimeInputDecoration(labelText: 'Celular / WhatsApp', hintText: 'Número com código de área',
       contentPadding: const EdgeInsets.fromLTRB(14, 15, 14, 16), errorMaxLines: 4,
-      prefixIcon: const Icon(Icons.phone_outlined, size: 21, color: Color(0xFF397B87)),
+      prefixIcon: const Icon(Icons.phone_outlined, size: 21, color: Color(0xFF16858B)),
       suffixIcon: checking
        ? const Padding(padding: EdgeInsets.all(18), child: SizedBox(width: 17, height: 17,
           child: CircularProgressIndicator(strokeWidth: 2)))
@@ -112,7 +114,7 @@ class InternationalPhoneField extends StatelessWidget {
       border: const OutlineInputBorder(borderSide: BorderSide.none),
       enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(17),
-       borderSide: const BorderSide(color: Color(0xFF77A8B4), width: 1.5))),
+       borderSide: const BorderSide(color: Color(0xFF75AEAA), width: 1.5))),
     ),
    ]));
  }

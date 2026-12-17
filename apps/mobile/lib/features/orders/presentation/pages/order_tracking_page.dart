@@ -1,12 +1,14 @@
-import '../widgets/delivery_completed_view.dart';
+import 'orders_page.dart';
 import '../../../../core/utils/print_order_number.dart';
 import '../../../../core/localization/prime_localization.dart';
 import '../widgets/live_delivery_map.dart';
 import '../../../../core/tracking/courier_route_tracker.dart';
 import '../widgets/customer_cancellation_panel.dart';
-import '../widgets/courier_search_notice.dart';
+import '../widgets/order_status_card.dart';
 import '../../../support/presentation/pages/delivery_chat_page.dart';
+
 import 'dart:async';
+
 import '../../../../core/widgets/order_item_availability_notice.dart';
 import '../../../../core/widgets/courier_portrait.dart';
 
@@ -19,7 +21,13 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prime_ui.dart';
 
 class OrderTrackingPage extends StatefulWidget {
-  const OrderTrackingPage({super.key, required this.orderId});
+  const OrderTrackingPage({
+    super.key,
+    required this.orderId,
+    this.historyOnly = false,
+    this.fromOrders = false,
+  });
+  final bool historyOnly, fromOrders;
 
   final String orderId;
 
@@ -35,7 +43,8 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
   void initState() {
     super.initState();
     _refresh();
-    timer = Timer.periodic(const Duration(seconds: 4), (_) => _refresh());
+    if (!widget.historyOnly)
+      timer = Timer.periodic(const Duration(seconds: 4), (_) => _refresh());
   }
 
   Future<void> _refresh() async {
@@ -45,6 +54,14 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
         AppState.instance.loadActiveOrder(),
       ]);
     } catch (_) {}
+    if (AppState.instance.orders.any(
+      (value) =>
+          value is Map &&
+          value['id']?.toString() == widget.orderId &&
+          value['status'] == 'DELIVERED',
+    )) {
+      timer?.cancel();
+    }
   }
 
   @override
@@ -65,15 +82,44 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: AppState.instance,
-    builder: (_, __) {
+    builder: (_, _) {
       final current = order;
-      if(AppState.instance.removedOrderIds.contains(widget.orderId)){
-        return Scaffold(appBar:AppBar(title:const PrimeText('Pedido removido')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(AppIcons.receipt,size:56),const SizedBox(height:16),const PrimeText('Este pedido foi removido pela administração.',textAlign:TextAlign.center),const SizedBox(height:20),FilledButton(onPressed:()=>Navigator.of(context).popUntil((route)=>route.isFirst),child:const PrimeText('Voltar ao início'))]))));
+      if (AppState.instance.removedOrderIds.contains(widget.orderId)) {
+        return Scaffold(
+          appBar: AppBar(title: const PrimeText('Pedido removido')),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(AppIcons.receipt, size: 56),
+                  const SizedBox(height: 16),
+                  const PrimeText(
+                    'Este pedido foi removido pela administração.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () =>
+                        Navigator.of(context)
+                            .popUntil((route) => route.isFirst),
+                    child: const PrimeText('Voltar ao início'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
       }
       if (current == null) {
         return Scaffold(
           backgroundColor: AppColors.canvas,
-          appBar: AppBar(leading: Navigator.of(context).canPop() ? const PrimeBackButton() : null),
+          appBar: AppBar(
+            leading: Navigator.of(context).canPop()
+                ? const PrimeBackButton()
+                : null,
+          ),
           body: const Padding(
             padding: EdgeInsets.all(20),
             child: Column(
@@ -88,38 +134,131 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
       }
 
       final status = current['status'].toString();
+      if (status == 'CANCELED' || current['cancellation'] != null) {
+        timer?.cancel();
+        if (!widget.historyOnly) {
+          if (ModalRoute.of(context)?.isCurrent == true) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+              final navigator = Navigator.of(context);
+              if (widget.fromOrders && navigator.canPop()) {
+                navigator.pop();
+              } else {
+                navigator.pushReplacement(
+                  MaterialPageRoute(builder: (_) => const OrdersPage()),
+                );
+              }
+            });
+          }
+          return const Scaffold(backgroundColor: AppColors.canvas);
+        }
+        return Scaffold(
+          backgroundColor: AppColors.canvas,
+          appBar: AppBar(
+            title: PrimeText('Pedido #${printOrderNumber(current)}'),
+          ),
+          body: SafeArea(
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(18),
+                children: [
+                  if (current['cancellation'] is Map)
+                    CustomerCancellationPanel(order: current)
+                  else
+                    const _Section(
+                      title: 'Pedido cancelado',
+                      icon: AppIcons.receipt,
+                      child: PrimeText('Pedido encerrado'),
+                    ),
+                  const SizedBox(height: 16),
+                  _Section(
+                    title: 'Pagamento e identificação',
+                    icon: AppIcons.shield,
+                    child: Column(
+                      children: [
+                        _info('Criado em', _date(current['createdAt'])),
+                        _info(
+                          'Forma',
+                          current['paymentMethod']?.toString() ?? '—',
+                        ),
+                        _value(
+                          'Pagamento original',
+                          current['total'],
+                          strong: true,
+                        ),
+                        for (final item in current['items'] ?? const [])
+                          _value(
+                            '${item["quantity"]}× ${item["productName"]}',
+                            item['total'],
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
       if (status == 'DELIVERED' && !_showDeliveredDetails) {
-        return DeliveryCompletedView(
-          deliveredAt: current['deliveredAt']?.toString(),
-          onBack: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              AppNav.instance.home();
-            }
-          },
-          onHelp: () => Navigator.of(context).push(MaterialPageRoute(
-            settings: RouteSettings(name: '/delivery-chat/${widget.orderId}'),
-            builder: (_) => DeliveryChatPage(orderId: widget.orderId))),
+        return _DeliveredOrderSuccess(
+          order: current,
           onDetails: () => setState(() => _showDeliveredDetails = true),
         );
       }
       final step = _step(status);
       final courier = current['courier'];
       final allItems = (current['items'] as List?) ?? const [];
-      final items = allItems.where((i)=>!['REFUND_PROCESSING','REFUNDED','VOUCHERED'].contains(i['availabilityStatus'])).toList();
-      final remainingSubtotal=items.fold<double>(0,(sum,i)=>sum+(double.tryParse(i['total'].toString())??0));
-      final pendingRefund=allItems.where((i)=>i['availabilityStatus']=='REFUND_PROCESSING').fold<double>(0,(sum,i)=>sum+(double.tryParse(i['refundAmount'].toString())??0));
+      final items = allItems
+          .where(
+            (i) => ![
+              'REFUND_PROCESSING',
+              'REFUNDED',
+              'VOUCHERED',
+            ].contains(i['availabilityStatus']),
+          )
+          .toList();
+      final remainingSubtotal = items.fold<double>(
+        0,
+        (sum, i) => sum + (double.tryParse(i['total'].toString()) ?? 0),
+      );
+      final pendingRefund = allItems
+          .where((i) => i['availabilityStatus'] == 'REFUND_PROCESSING')
+          .fold<double>(
+            0,
+            (sum, i) =>
+                sum + (double.tryParse(i['refundAmount'].toString()) ?? 0),
+          );
       final address = current['address'];
 
       return Scaffold(
         backgroundColor: AppColors.canvas,
         appBar: AppBar(
-          leading: Navigator.of(context).canPop() ? const PrimeBackButton() : null,
-          title: const PrimeText('Acompanhar pedido'),
-          actions: [
-            IconButton(tooltip: translateLabel('Conversar sobre a entrega'),icon:const Icon(AppIcons.mail),onPressed:()=>Navigator.of(context).push(MaterialPageRoute(settings:RouteSettings(name:'/delivery-chat/${widget.orderId}'),builder:(_)=>DeliveryChatPage(orderId:widget.orderId)))),
-          ],
+          leading: Navigator.of(context).canPop()
+              ? const PrimeBackButton()
+              : null,
+          title: PrimeText(
+            status == 'DELIVERED' ? 'Detalhes do pedido' : 'Acompanhar pedido',
+          ),
+          actions: status == 'DELIVERED'
+              ? null
+              : [
+                  IconButton(
+                    tooltip: translateLabel('Conversar sobre a entrega'),
+                    icon: const Icon(AppIcons.mail),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        settings: RouteSettings(
+                          name: '/delivery-chat/${widget.orderId}',
+                        ),
+                        builder: (_) =>
+                            DeliveryChatPage(orderId: widget.orderId),
+                      ),
+                    ),
+                  ),
+                ],
         ),
         body: SafeArea(
           child: RefreshIndicator(
@@ -128,18 +267,62 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),
               ),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 34),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 34),
               children: [
-                _Hero(order: current, status: status, id: widget.orderId),
+                OrderStatusCard(
+                  order: current,
+                  amount: _money(
+                    (double.tryParse(current['removedItemsTotal'].toString()) ??
+                                0) >
+                            0
+                        ? current['adjustedTotal']
+                        : current['total'],
+                  ),
+                ),
                 const SizedBox(height: 16),
-                OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(settings:RouteSettings(name:'/delivery-chat/${widget.orderId}'),builder:(_)=>DeliveryChatPage(orderId:widget.orderId))),icon:const Icon(AppIcons.mail,size:18),label:const PrimeText('Conversar sobre a entrega')),
-                const SizedBox(height:16),
-                if(liveRouteMode(current)!=null)LiveDeliveryMap(orderId:widget.orderId),
-                CustomerCancellationPanel(order:current),
-                const SizedBox(height:16),
-                OrderItemAvailabilityNotice(order:current),
-                if(status!='CANCELED')_Journey(status: status, step: step) else const _Section(title:'Pedido encerrado',icon:AppIcons.info,child:PrimeText('Não há produtos a entregar. Seu histórico e os registros de devolução continuam disponíveis neste acompanhamento.',style:TextStyle(height:1.6))),
-                if (courier != null) ...[
+                if (status != 'DELIVERED') ...[
+                  if (liveRouteMode(current) == 'DELIVERY')
+                    LiveDeliveryMap(
+                      key: ValueKey(widget.orderId),
+                      orderId: widget.orderId,
+                    ),
+                  OrderItemAvailabilityNotice(order: current),
+                  _Journey(
+                    status: status,
+                    step: step,
+                    paid:
+                        current['paymentStatus'] == 'PAID' ||
+                        current['paymentStatus'] == 'PARTIALLY_REFUNDED',
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.ocean700,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(17),
+                      ),
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        settings: RouteSettings(
+                          name: '/delivery-chat/${widget.orderId}',
+                        ),
+                        builder: (_) =>
+                            DeliveryChatPage(orderId: widget.orderId),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      size: 18,
+                    ),
+                    label: const PrimeText('Conversar sobre a entrega'),
+                  ),
+                  const SizedBox(height: 10),
+                  CustomerCancellationPanel(order: current),
+                ],
+                if (courier != null && status != 'DELIVERED') ...[
                   const SizedBox(height: 16),
                   _Courier(courier: courier),
                 ],
@@ -155,69 +338,161 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
                   const _PinConfirmed(),
                 ],
                 const SizedBox(height: 16),
-                if(current['cancellation']==null) _Section(
-                  title: 'Produtos a entregar',
-                  icon: AppIcons.bag,
-                  child: Column(
-                    children: [
-                      ...items.map(
-                        (item) => Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: AppColors.ocean50,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.sm,
+                if (current['cancellation'] == null)
+                  _OrderDisclosure(
+                    title: 'Produtos a entregar',
+                    icon: AppIcons.bag,
+                    child: Column(
+                      children: [
+                        ...items.map(
+                          (item) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.ocean50,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.sm,
+                                    ),
+                                  ),
+                                  child: PrimeText(
+                                    '${item['quantity']}x',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          color: AppColors.ocean800,
+                                          fontWeight: AppFontWeight.display,
+                                        ),
                                   ),
                                 ),
-                                child: PrimeText(
-                                  item['quantity'].toString() + 'x',
-                                  style: Theme.of(context).textTheme.labelMedium
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: PrimeText(
+                                    (item['productName'] ?? 'Produto')
+                                        .toString(),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge,
+                                  ),
+                                ),
+                                PrimeText(
+                                  _money(item['total']),
+                                  style: Theme.of(context).textTheme.labelLarge
                                       ?.copyWith(
-                                        color: AppColors.ocean800,
                                         fontWeight: AppFontWeight.display,
                                       ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: PrimeText(
-                                  (item['productName'] ?? 'Produto').toString(),
-                                  style: Theme.of(context).textTheme.labelLarge,
-                                ),
-                              ),
-                              PrimeText(
-                                _money(item['total']),
-                                style: Theme.of(context).textTheme.labelLarge
-                                    ?.copyWith(
-                                      fontWeight: AppFontWeight.display,
-                                    ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      const Divider(),
-                      _value('Produtos a entregar', current['fulfillmentSubtotal']??remainingSubtotal),
-                      if((double.tryParse(current['removedItemsTotal'].toString())??0)>0)_value('Itens removidos',-(double.tryParse(current['removedItemsTotal'].toString())??0)),
-                      _value('Entrega', current['fulfillmentDeliveryFee']??(items.isEmpty?0:current['deliveryFee'])),
-                      if((double.tryParse(current['fulfillmentCreditUsed'].toString())??0)>0)_value('Voucher nos itens restantes',-(double.tryParse(current['fulfillmentCreditUsed'].toString())??0)),
-                      _value('Valor atualizado do pedido',current['adjustedTotal']??(remainingSubtotal+(items.isEmpty?0:(double.tryParse(current['deliveryFee'].toString())??0))),strong:true),
-                      const SizedBox(height: 7),
-                      _value('Pagamento original', current['total'], strong: true),
-                      if((double.tryParse(current['storeCreditUsed'].toString())??0)>0)_value('Voucher usado nesta compra',current['storeCreditUsed']),
-                      if((double.tryParse(current['refundedTotal'].toString())??0)>0)_value('Reembolso confirmado',current['refundedTotal']),
-                      if(pendingRefund>0)_value('Reembolso em processamento',pendingRefund),
-                      if((double.tryParse(current['creditedTotal'].toString())??0)>0)_value('Crédito no Cartão Porto Prime',current['creditedTotal']),
-                    ],
+                        const Divider(),
+                        _value(
+                          'Produtos a entregar',
+                          current['fulfillmentSubtotal'] ?? remainingSubtotal,
+                        ),
+                        if ((double.tryParse(
+                                  current['removedItemsTotal'].toString(),
+                                ) ??
+                                0) >
+                            0)
+                          _value(
+                            'Itens removidos',
+                            -(double.tryParse(
+                                  current['removedItemsTotal'].toString(),
+                                ) ??
+                                0),
+                          ),
+                        _value(
+                          'Entrega',
+                          current['fulfillmentDeliveryFee'] ??
+                              (items.isEmpty ? 0 : current['deliveryFee']),
+                        ),
+                        if ((double.tryParse(
+                                  current['fulfillmentCreditUsed'].toString(),
+                                ) ??
+                                0) >
+                            0)
+                          _value(
+                            'Voucher nos itens restantes',
+                            -(double.tryParse(
+                                  current['fulfillmentCreditUsed'].toString(),
+                                ) ??
+                                0),
+                          ),
+                        _value(
+                          'Valor atualizado do pedido',
+                          current['adjustedTotal'] ??
+                              (remainingSubtotal +
+                                  (items.isEmpty
+                                      ? 0
+                                      : (double.tryParse(
+                                              current['deliveryFee'].toString(),
+                                            ) ??
+                                            0))),
+                          strong: true,
+                        ),
+                        if ((double.tryParse(
+                                      current['removedItemsTotal'].toString(),
+                                    ) ??
+                                    0) >
+                                0 ||
+                            (double.tryParse(
+                                      current['storeCreditUsed'].toString(),
+                                    ) ??
+                                    0) >
+                                0 ||
+                            current['adjustedTotal'] != null &&
+                                double.tryParse(
+                                      current['adjustedTotal'].toString(),
+                                    ) !=
+                                    double.tryParse(
+                                      current['total'].toString(),
+                                    )) ...[
+                          _value(
+                            'Pagamento original',
+                            current['total'],
+                            strong: true,
+                          ),
+                        ],
+                        if ((double.tryParse(
+                                  current['storeCreditUsed'].toString(),
+                                ) ??
+                                0) >
+                            0)
+                          _value(
+                            'Voucher usado nesta compra',
+                            current['storeCreditUsed'],
+                          ),
+                        if ((double.tryParse(
+                                  current['refundedTotal'].toString(),
+                                ) ??
+                                0) >
+                            0)
+                          _value(
+                            'Reembolso confirmado',
+                            current['refundedTotal'],
+                          ),
+                        if (pendingRefund > 0)
+                          _value('Reembolso em processamento', pendingRefund),
+                        if ((double.tryParse(
+                                  current['creditedTotal'].toString(),
+                                ) ??
+                                0) >
+                            0)
+                          _value(
+                            'Crédito no Cartão Porto Prime',
+                            current['creditedTotal'],
+                          ),
+                      ],
+                    ),
                   ),
-                ),
                 if (address != null) ...[
                   const SizedBox(height: 16),
                   _Section(
@@ -227,18 +502,12 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         PrimeText(
-                          (address['street'] ?? '').toString() +
-                              ', ' +
-                              (address['number'] ?? '').toString(),
+                          '${address['street'] ?? ''}, ${address['number'] ?? ''}',
                           style: Theme.of(context).textTheme.labelLarge,
                         ),
                         const SizedBox(height: 5),
                         PrimeText(
-                          (address['neighborhood'] ?? '').toString() +
-                              ' • ' +
-                              (address['city'] ?? '').toString() +
-                              ' - ' +
-                              (address['state'] ?? '').toString(),
+                          '${address['neighborhood'] ?? ''} • ${address['city'] ?? ''} - ${address['state'] ?? ''}',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         if ((address['complement'] ?? '').toString().isNotEmpty)
@@ -254,15 +523,12 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                _Section(
+                _OrderDisclosure(
                   title: 'Pagamento e identificação',
                   icon: AppIcons.shield,
                   child: Column(
                     children: [
-                      _info(
-                        'Pedido',
-                        '#' + printOrderNumber(current),
-                      ),
+                      _info('Pedido', '#${printOrderNumber(current)}'),
                       _info(
                         'Pagamento',
                         current['paymentStatus'] == 'PAID'
@@ -296,107 +562,291 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
   );
 }
 
-class _Hero extends StatelessWidget {
-  const _Hero({required this.order, required this.status, required this.id});
-
-  final dynamic order;
-  final String status;
-  final String id;
+/// Dedicated terminal view: never includes live maps, courier progress or ETA.
+class _DeliveredOrderSuccess extends StatelessWidget {
+  const _DeliveredOrderSuccess({required this.order, required this.onDetails});
+  final Map<String, dynamic> order;
+  final VoidCallback onDetails;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AppColors.ocean900, AppColors.ocean700],
+  Widget build(BuildContext context) {
+    final completedAt = order['deliveredAt'];
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F9F7),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF5F9F7),
+        title: const Text('Entrega concluída'),
+        leading: Navigator.of(context).canPop()
+            ? const PrimeBackButton()
+            : null,
       ),
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      boxShadow: AppShadows.elevated,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 32),
           children: [
-            PrimeStatusPill(
-              label: status == 'DELIVERED'
-                  ? 'PEDIDO CONCLUÍDO'
-                  : status=='CANCELED'?'PEDIDO ENCERRADO':'ACOMPANHAMENTO AO VIVO',
-              tone: PrimeStatusTone.success,
+            Container(
+              padding: const EdgeInsets.fromLTRB(25, 32, 25, 32),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF003E35), Color(0xFF087B69)],
+                ),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF006B5B).withValues(alpha: .14),
+                    blurRadius: 28,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  const _DeliveredCheckAnimation(),
+                  const SizedBox(height: 25),
+                  const Text(
+                    'Seu pedido foi entregue!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 27,
+                      height: 1.13,
+                      letterSpacing: -.8,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Entrega finalizada com sucesso.\nObrigado por escolher a Porto Prime.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFFD7F3E9),
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 23),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 16,
+                          color: Color(0xFFA6F1CA),
+                        ),
+                        SizedBox(width: 7),
+                        Text(
+                          'ENTREGA CONFIRMADA',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.0,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const Spacer(),
-            PrimeText(
-              '#' + printOrderNumber(order),
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: Colors.white60),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: const Color(0xFFE3EBE8)),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Resumo da entrega',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF103F38),
+                    ),
+                  ),
+                  const SizedBox(height: 17),
+                  _DeliveredInfoRow('Pedido', '#${printOrderNumber(order)}'),
+                  const Divider(height: 26),
+                  _DeliveredInfoRow('Status', 'Entregue', success: true),
+                  if (completedAt != null) ...[
+                    const Divider(height: 26),
+                    _DeliveredInfoRow('Concluído em', _date(completedAt)),
+                  ],
+                  const Divider(height: 26),
+                  _DeliveredInfoRow('Valor', _money(order['total'])),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            FilledButton.icon(
+              onPressed: AppNav.instance.home,
+              icon: const Icon(Icons.home_rounded),
+              label: const Text('Voltar à página inicial'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(55),
+                backgroundColor: const Color(0xFF006E5D),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: onDetails,
+              icon: const Icon(Icons.receipt_long_rounded, size: 19),
+              label: const Text('Visualizar detalhes do pedido'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(54),
+                foregroundColor: const Color(0xFF125E52),
+                side: const BorderSide(color: Color(0xFFCADFD8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 22),
-        if (status == 'SEARCHING_COURIER') const CourierSearchNotice() else ...[
-        PrimeText(
-          _title(status),
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-            color: Colors.white,
-            fontSize: 27,
+      ),
+    );
+  }
+}
+
+class _DeliveredInfoRow extends StatelessWidget {
+  const _DeliveredInfoRow(this.label, this.value, {this.success = false});
+  final String label;
+  final String value;
+  final bool success;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 13, color: Color(0xFF607570)),
+        ),
+      ),
+      Flexible(
+        child: Text(
+          value,
+          textAlign: TextAlign.end,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: success ? const Color(0xFF007661) : const Color(0xFF183F37),
           ),
         ),
-        const SizedBox(height: 8),
-        PrimeText(
-          _subtitle(status),
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: const Color(0xFFD4ECE7)),
+      ),
+    ],
+  );
+}
+
+class _DeliveredCheckAnimation extends StatefulWidget {
+  const _DeliveredCheckAnimation();
+  @override
+  State<_DeliveredCheckAnimation> createState() =>
+      _DeliveredCheckAnimationState();
+}
+
+class _DeliveredCheckAnimationState extends State<_DeliveredCheckAnimation> {
+  bool visible = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => visible = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: visible ? 1.0 : .82,
+    curve: Curves.easeOutBack,
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 460),
+    child: Container(
+      width: 104,
+      height: 104,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFFBFF4D6),
+        border: Border.all(color: Colors.white.withValues(alpha: .5), width: 5),
+      ),
+      child: const Icon(
+        Icons.check_rounded,
+        color: Color(0xFF006E5D),
+        size: 60,
+      ),
+    ),
+  );
+}
+
+class _OrderDisclosure extends StatelessWidget {
+  const _OrderDisclosure({
+    required this.title,
+    required this.icon,
+    required this.child,
+  });
+  final String title;
+  final IconData icon;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: AppColors.stroke),
+      borderRadius: BorderRadius.circular(22),
+    ),
+    child: ExpansionTile(
+      key: PageStorageKey(title),
+      shape: const Border(),
+      collapsedShape: const Border(),
+      tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      leading: Icon(icon, color: AppColors.ocean700, size: 21),
+      title: PrimeText(
+        title,
+        style: const TextStyle(
+          color: AppColors.ink,
+          fontWeight: FontWeight.w800,
+          fontSize: 15,
         ),
-        ],
-        const SizedBox(height: 22),
-        Row(
-          children: [
-            const Icon(AppIcons.creditCard, color: Color(0xFF9FFFE7), size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: PrimeText(
-                (double.tryParse(order['removedItemsTotal'].toString())??0)>0
-                    ? 'Valor atualizado do pedido'
-                    :order['paymentStatus'] == 'PAID'
-                    ? 'Pagamento original aprovado'
-                    : order['paymentStatus']=='REFUNDED'?'Pagamento reembolsado':order['paymentStatus']=='PARTIALLY_REFUNDED'?'Reembolso parcial confirmado':order['paymentStatus']=='FAILED'?'Pagamento não concluído':'Aguardando pagamento',
-                style: Theme.of(
-                  context,
-                ).textTheme.labelMedium?.copyWith(color: Colors.white),
-              ),
-            ),
-            PrimeText(
-              _money((double.tryParse(order['removedItemsTotal'].toString())??0)>0?order['adjustedTotal']:order['total']),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: AppFontWeight.display,
-              ),
-            ),
-          ],
-        ),
-      ],
+      ),
+      children: [child],
     ),
   );
 }
 
 class _Journey extends StatelessWidget {
-  const _Journey({required this.status, required this.step});
+  const _Journey({
+    required this.status,
+    required this.step,
+    required this.paid,
+  });
 
   final String status;
   final int step;
+  final bool paid;
 
   @override
   Widget build(BuildContext context) {
     const stages = [
-      (
-        'Pagamento aprovado',
-        'Cobrança confirmada pelo Stripe.',
-        AppIcons.creditCard,
-      ),
+      ('Pagamento aprovado', 'Pagamento confirmado.', AppIcons.creditCard),
       (
         'Pedido recebido',
         'A Porto Prime recebeu seu pedido.',
@@ -422,16 +872,101 @@ class _Journey extends StatelessWidget {
       ('Entregue', 'Pedido concluído.', AppIcons.home),
     ];
 
-    return _Section(
-      title: 'Jornada do pedido',
-      icon: AppIcons.route,
-      child: Column(
+    final next = switch (status) {
+      'PENDING' when !paid => 'Aguardando pagamento',
+      'PENDING' => 'Pedido confirmado',
+      'CONFIRMED' => 'Preparando',
+      'PREPARING' => 'Pronto para coleta.',
+      'READY_FOR_PICKUP' => 'Procurando entregador',
+      'SEARCHING_COURIER' => 'Motoboy encontrado.',
+      'COURIER_ASSIGNED' => 'Pedido coletado.',
+      'PICKED_UP' => 'Saiu para entrega',
+      'OUT_FOR_DELIVERY' => 'Entregue',
+      _ => 'Jornada do pedido',
+    };
+    final lang = AppLanguage.instance.locale.languageCode;
+    final nextLabel = switch (lang) {
+      'es' => 'Próximo paso',
+      'en' => 'Up next',
+      _ => 'Próxima etapa',
+    };
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.stroke),
+      ),
+      child: ExpansionTile(
+        key: const PageStorageKey('tracking-progress'),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 17, vertical: 8),
+        childrenPadding: const EdgeInsets.fromLTRB(18, 6, 18, 15),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        title: Text(
+          nextLabel,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.muted,
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 3),
+            PrimeText(
+              next,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ExcludeSemantics(
+              child: Row(
+                children: [
+                  for (int i = 1; i < stages.length; i++)
+                    Expanded(
+                      child: AnimatedContainer(
+                        duration: Duration(
+                          milliseconds: MediaQuery.disableAnimationsOf(context)
+                              ? 0
+                              : 300,
+                        ),
+                        margin: const EdgeInsets.only(right: 4),
+                        height: 5,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          color: i < step
+                              ? AppColors.ocean700
+                              : i == step
+                              ? const Color(0xff16af96)
+                              : AppColors.surfaceMuted,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
         children: [
-          for (var i = 0; i < stages.length; i++)
-            if (!(status == 'SEARCHING_COURIER' && i == 4)) _Stage(
+          for (int i = paid ? 0 : 1; i < stages.length; i++)
+            _Stage(
               icon: stages[i].$3,
-              title: stages[i].$1,
-              subtitle: stages[i].$2,
+              title: i == 4 && status == 'READY_FOR_PICKUP'
+                  ? 'Pronto para coleta.'
+                  : i == 5 && status == 'PICKED_UP'
+                  ? 'Pedido coletado.'
+                  : stages[i].$1,
+              subtitle: i == 4 && status == 'READY_FOR_PICKUP'
+                  ? 'Tudo pronto para iniciar o despacho.'
+                  : i == 5 && status == 'PICKED_UP'
+                  ? 'Seu pedido já está com o motoboy.'
+                  : i <= step
+                  ? stages[i].$2
+                  : '',
               done: i <= step,
               current: i == step,
               last: i == stages.length - 1,
@@ -499,7 +1034,10 @@ class _Stage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                PrimeText(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                PrimeText(
+                  subtitle,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),
@@ -540,7 +1078,8 @@ class _TimelineDotState extends State<_TimelineDot>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context) || !TickerMode.of(context)) {
+    if (MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled) {
       controller.stop();
     } else if (widget.current && !controller.isAnimating) {
       controller.repeat(reverse: true);
@@ -568,7 +1107,7 @@ class _TimelineDotState extends State<_TimelineDot>
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: controller,
-    builder: (_, __) => Container(
+    builder: (_, _) => Container(
       width: 38,
       height: 38,
       decoration: BoxDecoration(
@@ -641,9 +1180,8 @@ class _DeliveryPin extends StatelessWidget {
                   children: [
                     PrimeText(
                       'PIN DE ENTREGA',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.warning,
-                      ),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: AppColors.warning),
                     ),
                     const SizedBox(height: 3),
                     PrimeText(
@@ -683,9 +1221,8 @@ class _DeliveryPin extends StatelessWidget {
               Expanded(
                 child: PrimeText(
                   'Informe este PIN ao motoboy somente quando estiver com o pedido em mãos.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF7D6841),
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: const Color(0xFF8C600C)),
                 ),
               ),
             ],
@@ -740,8 +1277,40 @@ class _Courier extends StatelessWidget {
     child: Row(
       children: [
         GestureDetector(
-          onTap: courier['profilePhoto']==null?null:()=>showDialog<void>(context:context,builder:(c)=>AlertDialog(title:PrimeText((courier['user']?['name']??'Seu motoboy').toString()),content:Column(mainAxisSize:MainAxisSize.min,children:[CourierPortrait(photo:courier['profilePhoto']?.toString(),size:190),const SizedBox(height:16),const PrimeText('Confira a foto ao receber sua entrega.',textAlign:TextAlign.center)]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const PrimeText('Fechar'))])),
-          child:CourierPortrait(photo:courier['profilePhoto']?.toString(),size:62),
+          onTap: courier['profilePhoto'] == null
+              ? null
+              : () => showDialog<void>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    title: PrimeText(
+                      (courier['user']?['name'] ?? 'Seu motoboy').toString(),
+                    ),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CourierPortrait(
+                          photo: courier['profilePhoto']?.toString(),
+                          size: 190,
+                        ),
+                        const SizedBox(height: 16),
+                        const PrimeText(
+                          'Confira a foto ao receber sua entrega.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(c),
+                        child: const PrimeText('Fechar'),
+                      ),
+                    ],
+                  ),
+                ),
+          child: CourierPortrait(
+            photo: courier['profilePhoto']?.toString(),
+            size: 62,
+          ),
         ),
         const SizedBox(width: 13),
         Expanded(
@@ -800,7 +1369,12 @@ class _Section extends StatelessWidget {
               child: Icon(icon, size: 18, color: AppColors.ocean800),
             ),
             const SizedBox(width: 10),
-            PrimeText(title, style: Theme.of(context).textTheme.titleMedium),
+            Expanded(
+              child: PrimeText(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 17),
@@ -818,7 +1392,7 @@ Widget _value(String label, dynamic value, {bool strong = false}) => Padding(
         child: PrimeText(
           label,
           style: TextStyle(
-            fontSize: strong ? 13 : 10,
+            fontSize: strong ? 14 : 13,
             color: strong ? AppColors.ink : AppColors.muted,
             fontWeight: strong ? AppFontWeight.display : AppFontWeight.medium,
           ),
@@ -867,7 +1441,7 @@ Widget _info(String label, String value) => Padding(
 
 String _money(dynamic value) {
   final number = double.tryParse(value.toString()) ?? 0;
-  return 'R\$ ' + number.toStringAsFixed(2).replaceAll('.', ',');
+  return 'R\$ ${number.toStringAsFixed(2).replaceAll('.', ',')}';
 }
 
 String _date(dynamic value) {
@@ -875,15 +1449,7 @@ String _date(dynamic value) {
   final date = DateTime.tryParse(value.toString())?.toLocal();
   if (date == null) return value.toString();
   String two(int number) => number.toString().padLeft(2, '0');
-  return two(date.day) +
-      '/' +
-      two(date.month) +
-      '/' +
-      date.year.toString() +
-      ' • ' +
-      two(date.hour) +
-      ':' +
-      two(date.minute);
+  return '${two(date.day)}/${two(date.month)}/${date.year} • ${two(date.hour)}:${two(date.minute)}';
 }
 
 int _step(String status) => switch (status) {
@@ -899,34 +1465,3 @@ int _step(String status) => switch (status) {
   'CANCELED' => 1,
   _ => 1,
 };
-
-String _title(String status) => switch (status) {
-  'PENDING' => 'Pedido recebido.',
-  'CONFIRMED' => 'Pedido confirmado.',
-  'PREPARING' => 'Estamos preparando.',
-  'READY_FOR_PICKUP' => 'Pronto para coleta.',
-  'SEARCHING_COURIER' => 'Procurando entregador.',
-  'COURIER_ASSIGNED' => 'Motoboy encontrado.',
-  'PICKED_UP' => 'Pedido coletado.',
-  'OUT_FOR_DELIVERY' => 'Está chegando!',
-  'DELIVERED' => 'Pedido entregue.',
-  'CANCELED' => 'Pedido cancelado.',
-  _ => 'Pedido recebido.',
-};
-
-String _subtitle(String status) => switch (status) {
-  'PENDING' => 'Recebemos o pedido e aguardamos a confirmação do pagamento.',
-  'CONFIRMED' =>
-    'Pagamento aprovado. A distribuidora está conferindo e liberando os itens.',
-  'PREPARING' => 'Seus produtos estão sendo separados com cuidado.',
-  'READY_FOR_PICKUP' => 'Tudo pronto para iniciar o despacho.',
-  'SEARCHING_COURIER' =>
-    'O sistema está oferecendo a entrega automaticamente aos motoboys online e disponíveis.',
-  'COURIER_ASSIGNED' => 'Um motoboy aceitou e seguirá para a retirada.',
-  'PICKED_UP' => 'Seu pedido já está com o motoboy.',
-  'OUT_FOR_DELIVERY' => 'O motoboy está levando seu pedido até você.',
-  'DELIVERED' => 'Tudo certo. O histórico completo continua disponível aqui.',
-  'CANCELED' => 'Este pedido não seguirá para entrega.',
-  _ => 'Acompanhe as próximas etapas por aqui.',
-};
-

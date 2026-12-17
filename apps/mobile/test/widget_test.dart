@@ -201,7 +201,7 @@ void main() {
         host(
           AnimatedBuilder(
             animation: state,
-            builder: (_, __) => SizedBox(
+            builder: (_, _) => SizedBox(
               width: 184,
               height: 360,
               child: PrimeProductCard(

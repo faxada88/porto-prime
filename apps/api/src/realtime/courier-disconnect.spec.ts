@@ -11,10 +11,10 @@ describe('Courier socket lifecycle',()=>{
     gateway.server={sockets:{sockets}} as any;
     return {auth,db,gateway,sockets};
   }
-  it('marks only the disconnected session unavailable before reconciling',async()=>{
+  it('preserves availability when the transport drops',async()=>{
     const f=fixture();await f.gateway.handleDisconnect({id:'old',data:{sessionId:'s1',courierId:'c'}} as any);
-    expect(f.db.courierDevicePresence.updateMany).toHaveBeenCalledWith({where:{sessionId:'s1'},data:{onlineRequested:false}});
-    expect(f.auth.syncSessionPresence).toHaveBeenCalledWith('s1');
+    expect(f.db.courierDevicePresence.updateMany).not.toHaveBeenCalled();
+    expect(f.auth.syncSessionPresence).not.toHaveBeenCalled();
   });
   it('ignores an old socket disconnect if that same session already reconnected',async()=>{
     const f=fixture();f.sockets.set('new',{id:'new',data:{sessionId:'s1'}});

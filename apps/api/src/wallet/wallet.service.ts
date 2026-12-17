@@ -1,3 +1,4 @@
+import { AsaasPayoutService } from './asaas-payout.service.js';
 import {
   BadRequestException,
   ConflictException,
@@ -17,6 +18,7 @@ export class WalletService {
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
     private readonly realtime: RealtimeGateway,
+    private readonly payouts?: AsaasPayoutService,
   ) {}
 
   private async courierForUser(userId: string) {
@@ -245,19 +247,53 @@ export class WalletService {
 
   async withdrawals(authorization?: string) {
     const courier = await this.authenticatedCourier(authorization);
-    return this.prisma.withdrawal.findMany({
+    const records=await this.prisma.withdrawal.findMany({
       where: { courierId: courier.id },
+      include: {
+        asaasPayout: {
+          select: {
+            transferId: true,
+            state: true,
+            providerStatus: true,
+            lastError: true,
+            environment: true,
+            updatedAt: true,
+          },
+        },
+      },
       orderBy: { requestedAt: 'desc' },
     });
+    if(!records.length)return records;
+    const audit=await this.prisma.financialAudit.findMany({
+     where:{withdrawalId:{in:records.map(w=>w.id)},action:{in:['PROCESSING','PAID','REJECTED']}},
+     orderBy:{createdAt:'desc'},select:{withdrawalId:true,reason:true}
+    });
+    const notices=new Map<string,string>();
+    for(const item of audit){
+     if(!item.withdrawalId||notices.has(item.withdrawalId))continue;
+     const marker='[PORTO_PRIME_WITHDRAWAL_NOTE_V1]';
+     const index=item.reason.indexOf(marker);
+     if(index>=0){const message=item.reason.slice(index+marker.length).trim();if(message)notices.set(item.withdrawalId,message);}
+    }
+    return records.map(item=>({...item,courierMessage:notices.get(item.id)??null}));
   }
 
   async requestWithdrawal(
     amountRaw: number,
     authorization?: string,
-    pixInput?: { key?: unknown; type?: unknown },
+    pixInput?: { key?: unknown; type?: unknown; requestId?: unknown },
   ) {
     const courier = await this.authenticatedCourier(authorization);
     const amount = Number(amountRaw);
+    const automatic = this.payouts?.enabled() ?? false;
+    if (automatic) this.payouts!.assertConfigured();
+    const requestId = String(pixInput?.requestId ?? '');
+    if (automatic && !/^[a-zA-Z0-9_-]{16,100}$/.test(requestId)) {
+      throw new BadRequestException('Atualize o aplicativo para solicitar saque Pix.');
+    }
+    if (automatic && (amount < 0.01 || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.000001)) {
+      throw new BadRequestException('Informe o valor em reais e centavos.');
+    }
     if (!Number.isFinite(amount) || amount <= 0) {
       throw new BadRequestException('Valor de saque inválido');
     }
@@ -281,6 +317,29 @@ export class WalletService {
         courier.id,
       );
 
+      if (automatic) {
+        const previous = await (tx as any).asaasPayout.findUnique({ where: { requestKey: courier.id + ':' + requestId }, include: { withdrawal: true } });
+        if (previous) {
+          if (Number(previous.withdrawal.amount) !== amount || previous.withdrawal.pixKey !== pixKey || previous.withdrawal.pixKeyType !== pixKeyType) throw new ConflictException('Solicitacao ja utilizada com outros dados. Feche e abra o saque novamente.');
+          return previous.withdrawal;
+        }
+        const pending = await (tx as any).asaasPayout.findFirst({ where: { withdrawal: { courierId: courier.id }, state: { notIn: ['DONE', 'FAILED', 'CANCELLED'] } } });
+        if (pending) throw new ConflictException('Voce ja tem um Pix em processamento. Aguarde a confirmacao na carteira.');
+        // Asaas rejects equal amount/destination within 15 minutes. Check before
+        // reserving money; the extra minute covers dispatch and clock differences.
+        const recent = await (tx as any).asaasPayout.findFirst({
+          where: { environment: 'sandbox', createdAt: { gt: new Date(Date.now() - 16 * 60000) },
+            withdrawal: { amount, pixKey: { in: pixKeyType === 'PHONE'
+              ? [pixKey, pixKey.replace(/^\+55/, '')] : [pixKey] } },
+            OR: [{ transferId: { not: null } }, { lastError: { contains: 'ASAAS_HTTP_409' } }] },
+          orderBy: { createdAt: 'desc' }, select: { createdAt: true },
+        });
+        if (recent) {
+          const minutes = Math.max(1, Math.ceil((new Date(recent.createdAt).getTime() + 16 * 60000 - Date.now()) / 60000));
+          throw new ConflictException('Ja houve uma tentativa recente com este valor e chave Pix. Aguarde ' + minutes + ' minuto(s). Nenhum novo valor foi reservado.');
+        }
+
+      }
       const available = await this.availableBalance(courier.id, tx);
       if (amount > available + 0.0001) {
         throw new BadRequestException('Saldo disponível insuficiente');
@@ -310,6 +369,8 @@ export class WalletService {
           },
         },
       });
+
+      if (automatic) await (tx as any).asaasPayout.create({ data: { withdrawalId, requestKey: courier.id + ':' + requestId } });
 
       // Eventos de saque não têm pedido; a auditoria financeira permanece
       // no ledger e na própria entidade Withdrawal.
@@ -366,6 +427,7 @@ export class WalletService {
         where: { id },
       });
       if (!current) throw new NotFoundException('Saque não encontrado');
+      if (await (tx as any).asaasPayout.findUnique({ where: { withdrawalId: id } })) throw new ConflictException('Saque integrado ao Asaas: status atualizado pela confirmacao do Pix.');
 
       if (['PAID', 'REJECTED', 'CANCELED'].includes(current.status)) {
         if (current.status === status) return current;

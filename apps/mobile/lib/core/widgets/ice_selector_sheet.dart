@@ -8,12 +8,12 @@ import 'ice_product_option.dart';
 Future<void> showIceSelector(BuildContext context, {required String categoryName,
  IceType? initialType, String? initialProductId}) => showModalBottomSheet<void>(
  context: context, isScrollControlled: true, useSafeArea: true,
- backgroundColor: const Color(0xFFF5FAFC),
+ backgroundColor: const Color(0xFFF5F8F6),
  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
  builder: (context) => FractionallySizedBox(heightFactor: .9, child: Column(children: [
   Padding(padding: const EdgeInsets.fromLTRB(20, 8, 8, 0), child: Row(children: [
    Expanded(child: Container(alignment: Alignment.center, child: Container(width: 38, height: 4,
-    decoration: BoxDecoration(color: const Color(0xFFB8CED7), borderRadius: BorderRadius.circular(4))))),
+    decoration: BoxDecoration(color: const Color(0xFFA6D6D2), borderRadius: BorderRadius.circular(4))))),
    IconButton(tooltip: translateLabel('Fechar'), onPressed: () => Navigator.pop(context),
     icon: const Icon(Icons.close_rounded)),
   ])),
@@ -86,10 +86,10 @@ class _IceOrderPanelState extends State<IceOrderPanel> {
     return Container(padding: const EdgeInsets.all(28),
      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
      child: const Column(children: [
-      Icon(Icons.ac_unit_rounded, size: 40, color: Color(0xFF6798AA)),
+      Icon(Icons.ac_unit_rounded, size: 40, color: Color(0xFF4E9495)),
       SizedBox(height: 14),
       PrimeText('Novas opções de gelo em breve.', textAlign: TextAlign.center,
-       style: TextStyle(fontSize: 16, height: 1.4, color: Color(0xFF527582))),
+       style: TextStyle(fontSize: 16, height: 1.4, color: Color(0xFF16858B))),
      ]));
    }
    final option = IceProductOption.fromProduct(product);
@@ -110,21 +110,21 @@ class _IceOrderPanelState extends State<IceOrderPanel> {
    final availability = state.stockLimit(id) > 0 ? 'Em estoque' : 'Indisponível';
    return Container(padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24),
-     border: Border.all(color: const Color(0xFFBBD7E3), width: 1.3)),
+     border: Border.all(color: const Color(0xFFA6D6D2), width: 1.3)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
       Container(width: 64, height: 68, padding: const EdgeInsets.all(6),
-       decoration: BoxDecoration(color: const Color(0xFFEDF7FC), borderRadius: BorderRadius.circular(17)),
+       decoration: BoxDecoration(color: const Color(0xFFEDF7F3), borderRadius: BorderRadius.circular(17)),
        child: ClipRRect(borderRadius: BorderRadius.circular(12), child: url.isEmpty
         ? CustomPaint(painter: _IcePainter(crushed: option?.type == IceType.crushed))
-        : Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) =>
+        : Image.network(url, fit: BoxFit.contain, errorBuilder: (_, _, _) =>
          CustomPaint(painter: _IcePainter(crushed: option?.type == IceType.crushed))))),
       const SizedBox(width: 14),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
        const PrimeText('Escolha seu gelo', style: TextStyle(fontSize: 21, height: 1.15,
-        fontWeight: FontWeight.w800, color: Color(0xFF123F49))),
+        fontWeight: FontWeight.w800, color: Color(0xFF00434D))),
        const SizedBox(height: 6),
-       const PrimeText('Escolha, adicione e pronto.', style: TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF527582))),
+       const PrimeText('Escolha, adicione e pronto.', style: TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF16858B))),
       ])),
      ]),
      if (options.isNotEmpty) ...[
@@ -148,29 +148,29 @@ class _IceOrderPanelState extends State<IceOrderPanel> {
      const SizedBox(height: 18),
      InputDecorator(
       decoration: PrimeInputDecoration(labelText: 'Peso do pacote',
-       prefixIcon: const Icon(Icons.inventory_2_outlined, size: 21, color: Color(0xFF397B97)),
-       filled: true, fillColor: const Color(0xFFF1F8FC),
+       prefixIcon: const Icon(Icons.inventory_2_outlined, size: 21, color: Color(0xFF16858B)),
+       filled: true, fillColor: const Color(0xFFF5F8F6),
        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFAFCDD9))),
-       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFAFCDD9)))),
+       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFA6D6D2))),
+       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFA6D6D2)))),
       child: DropdownButtonHideUnderline(child: DropdownButton<int>(itemHeight: null, 
        key: const ValueKey('ice-weight-dropdown'),
        isExpanded: true, value: selectedWeight, borderRadius: BorderRadius.circular(18),
        dropdownColor: Colors.white, menuMaxHeight: 360,
-       icon: const Icon(Icons.expand_more_rounded, color: Color(0xFF245D6B)),
+       icon: const Icon(Icons.expand_more_rounded, color: Color(0xFF005563)),
        hint: PrimeText(selectedWeight == null && weightPool.every((p) => icePackageKilograms(p) == null)
         ? 'Peso não informado' : 'Selecione o peso',
-        style: const TextStyle(fontSize: 14, color: Color(0xFF527582))),
+        style: const TextStyle(fontSize: 14, color: Color(0xFF16858B))),
        selectedItemBuilder: (context) => [
         for (final weight in weights) Align(alignment: Alignment.centerLeft,
-         child: Text(weight.toString() + ' kg', style: const TextStyle(fontSize: 16,
-          fontWeight: FontWeight.w800, color: Color(0xFF123F49)))),
+         child: Text('$weight kg', style: const TextStyle(fontSize: 16,
+          fontWeight: FontWeight.w800, color: Color(0xFF00434D)))),
        ],
        items: [
         for (final weight in weights) DropdownMenuItem<int>(
          value: weight, enabled: weightPool.any((p) => icePackageKilograms(p) == weight),
          child: Row(children: [
-          Text(weight.toString() + ' kg', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          Text('$weight kg', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(width: 12),
           if (!weightPool.any((p) => icePackageKilograms(p) == weight))
            const Expanded(child: PrimeText('Indisponível', maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -185,30 +185,30 @@ class _IceOrderPanelState extends State<IceOrderPanel> {
      const SizedBox(height: 20),
      if (candidates.length > 1) InputDecorator(
       decoration: PrimeInputDecoration(labelText: 'Produto', contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFCFDEE5)))),
+       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFC7E6DA)))),
       child: DropdownButtonHideUnderline(child: DropdownButton<String>(itemHeight: null, 
        isExpanded: true, value: id,
        items: candidates.map((p) => DropdownMenuItem<String>(value: p['id'].toString(),
         child: PrimeText(p['name'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis,
-         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF123F49))))).toList(),
+         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF00434D))))).toList(),
        onChanged: (value) { for (final p in candidates) { if (p['id'].toString() == value) { choose(p); break; } } },
       )))
      else PrimeText(product['name'].toString(), style: const TextStyle(
-      fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF123F49))),
+      fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF00434D))),
      const SizedBox(height: 6),
-     PrimeText(availability, style: const TextStyle(fontSize: 11, color: Color(0xFF527582))),
-     const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Divider(height: 1, color: Color(0xFFE0ECF0))),
+     PrimeText(availability, style: const TextStyle(fontSize: 11, color: Color(0xFF16858B))),
+     const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Divider(height: 1, color: Color(0xFFE2F2EE))),
      Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.end,
       spacing: 16, runSpacing: 14, children: [
        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const _IceLabel('Quantidade'), const SizedBox(height: 7),
-        Container(decoration: BoxDecoration(color: const Color(0xFFF1F8FB),
-         borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFC9DDE5))),
+        Container(decoration: BoxDecoration(color: const Color(0xFFF5F8F6),
+         borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFC7E6DA))),
          child: Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(tooltip: translateLabel('Diminuir quantidade'), icon: const Icon(Icons.remove_rounded, size: 21),
            onPressed: count > 1 ? () => setState(() => quantity = count - 1) : null),
           SizedBox(width: 28, child: Text(count.toString(), textAlign: TextAlign.center,
-           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF123F49)))),
+           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF00434D)))),
           IconButton(tooltip: translateLabel('Aumentar quantidade'), icon: const Icon(Icons.add_rounded, size: 21),
            onPressed: canAdd && count < remaining ? () => setState(() => quantity = count + 1) : null),
          ])),
@@ -216,12 +216,12 @@ class _IceOrderPanelState extends State<IceOrderPanel> {
        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         const _IceLabel('Total'), const SizedBox(height: 7),
         Text(r'R$ ' + (price * count).toStringAsFixed(2).replaceAll('.', ','),
-         style: const TextStyle(fontSize: 25, height: 1.3, fontWeight: FontWeight.w800, color: Color(0xFF123F49))),
+         style: const TextStyle(fontSize: 25, height: 1.3, fontWeight: FontWeight.w800, color: Color(0xFF00434D))),
        ]),
       ]),
      const SizedBox(height: 18),
      FilledButton.icon(
-      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF245D6B), foregroundColor: Colors.white,
+      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF005563), foregroundColor: Colors.white,
        minimumSize: const Size(0, 52), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
       onPressed: canAdd ? () => add(id, count) : null, icon: const Icon(Icons.add_shopping_cart_rounded, size: 21),
@@ -237,10 +237,10 @@ class _IceLabel extends StatelessWidget {
  const _IceLabel(this.label);
  final String label;
  @override Widget build(BuildContext context) => PrimeText(label,
-  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF527582)));
+  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF16858B)));
 }
 class _IceChoice extends StatelessWidget {
- const _IceChoice({required this.label, required this.selected, required this.onTap, this.icon, this.translate = true});
+ const _IceChoice({required this.label, required this.selected, required this.onTap, this.icon}) : translate = true;
  final String label;
  final bool selected, translate;
  final IconData? icon;
@@ -249,9 +249,9 @@ class _IceChoice extends StatelessWidget {
   child: OutlinedButton(
    onPressed: onTap,
    style: OutlinedButton.styleFrom(
-    foregroundColor: const Color(0xFF215465), backgroundColor: selected ? const Color(0xFFE4F3F8) : Colors.white,
+    foregroundColor: const Color(0xFF005563), backgroundColor: selected ? const Color(0xFFE2F2EE) : Colors.white,
     minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-    side: BorderSide(color: selected ? const Color(0xFF4B879D) : const Color(0xFFCFDEE5), width: selected ? 1.8 : 1),
+    side: BorderSide(color: selected ? const Color(0xFF16858B) : const Color(0xFFC7E6DA), width: selected ? 1.8 : 1),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
    child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
     if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 6)],
@@ -266,8 +266,8 @@ class _IcePainter extends CustomPainter {
  @override void paint(Canvas canvas, Size size) {
   canvas.save(); canvas.scale(size.width / 48, size.height / 48);
   final fill = Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-   colors: [Color(0xFFFAFFFF), Color(0xFF8ECADD)]).createShader(const Rect.fromLTWH(0, 0, 48, 48));
-  final border = Paint()..color = const Color(0xFF6EABBF)..style = PaintingStyle.stroke..strokeWidth = 1.3;
+   colors: [Color(0xFFFAFCFA), Color(0xFFA6D6D2)]).createShader(const Rect.fromLTWH(0, 0, 48, 48));
+  final border = Paint()..color = const Color(0xFF75AEAA)..style = PaintingStyle.stroke..strokeWidth = 1.3;
   if (crushed) {
    for (final point in const [Offset(7, 24), Offset(19, 19), Offset(31, 26), Offset(15, 33), Offset(29, 36), Offset(24, 7)]) {
     final path = Path()..moveTo(point.dx, point.dy - 5)..lineTo(point.dx + 8, point.dy)

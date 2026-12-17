@@ -31,13 +31,13 @@ void main(){
   });
   addTearDown(()=>tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform,null));
   await tester.pumpWidget(MaterialApp(theme:AppTheme.light,home:Scaffold(body:NativePixModal(
-   load:()async=>{'paid':false,'status':'requires_action','pix':{'data':'PIX-CODE-TEST','imageUrl':null,'expiresAt':null}},
+   paymentUpdates:ChangeNotifier(),isConfirmed:()=>false,load:()async=>{'paid':false,'status':'requires_action','pix':{'data':'PIX-CODE-TEST','imageUrl':null,'expiresAt':null}},
    verify:()async{checks++;return false;},
   ))));
   await tester.pump();
   await tester.tap(find.text('Copiar código Pix'));await tester.pump();
   expect(copied,'PIX-CODE-TEST');expect(find.text('Código Pix copiado'),findsOneWidget);
-  await tester.ensureVisible(find.text('Já paguei · verificar'));await tester.tap(find.text('Já paguei · verificar'));await tester.pump();
+  await tester.ensureVisible(find.text('Já paguei · verificar pagamento'));await tester.tap(find.text('Já paguei · verificar pagamento'));await tester.pump();
   expect(checks,1);expect(tester.takeException(),isNull);
   await tester.pumpWidget(const SizedBox.shrink());
  });

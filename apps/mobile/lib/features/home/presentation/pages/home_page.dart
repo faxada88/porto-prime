@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../../core/localization/prime_localization.dart';
 import '../../../../core/widgets/product_showcase.dart';
 import '../../../categories/presentation/pages/categories_page.dart';
@@ -10,11 +11,65 @@ import '../../../../core/widgets/prime_reference_home.dart';
 import '../../../../core/navigation/app_nav.dart';
 import '../../../../core/state/app_state.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/prime_ui.dart';
 
 /// One catalogue and one visual rhythm. Existing state and actions are retained.
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
  const HomePage({super.key});
+ @override
+ State<HomePage> createState()=>_HomePageState();
+}
+
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+ // Porto Seguro: UTC-03, sem horario de verao.
+ DateTime get _primeBahiaNow => DateTime.now().toUtc().subtract(const Duration(hours:3));
+ int get _primeGreetingPeriod {
+  final hour=_primeBahiaNow.hour;
+  return hour<12?0:hour<18?1:2;
+ }
+ late int _primeShownPeriod=_primeGreetingPeriod;
+ Timer? _primeGreetingTimer;
+
+ @override
+ void initState(){
+  super.initState();
+  WidgetsBinding.instance.addObserver(this);
+  _primeScheduleNextGreeting();
+ }
+
+ void _primeRefreshGreeting(){
+  if(!mounted)return;
+  final next=_primeGreetingPeriod;
+  if(next!=_primeShownPeriod)setState(()=>_primeShownPeriod=next);
+ }
+
+ void _primeScheduleNextGreeting(){
+  _primeGreetingTimer?.cancel();
+  final now=_primeBahiaNow;
+  final hour=now.hour;
+  final nextHour=hour<12?12:hour<18?18:24;
+  final seconds=(nextHour-hour)*3600-now.minute*60-now.second;
+  _primeGreetingTimer=Timer(Duration(seconds:seconds)+const Duration(milliseconds:250),(){
+   if(!mounted)return;
+   _primeRefreshGreeting();
+   _primeScheduleNextGreeting();
+  });
+ }
+
+ @override
+ void didChangeAppLifecycleState(AppLifecycleState state){
+  if(state==AppLifecycleState.resumed){
+   _primeRefreshGreeting();
+   _primeScheduleNextGreeting();
+  }
+ }
+
+ @override
+ void dispose(){
+  _primeGreetingTimer?.cancel();
+  WidgetsBinding.instance.removeObserver(this);
+  super.dispose();
+ }
+
  Widget _section(Widget child,{double top=16,double bottom=0})=>SliverToBoxAdapter(
   child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:AppControl.maxContentWidth),
    child:Padding(padding:EdgeInsets.fromLTRB(14,top,14,bottom),child:child))));
@@ -43,7 +98,7 @@ class HomePage extends StatelessWidget {
          const SizedBox(height:6),PrimeText(state.storeMessage.replaceAll('Sua sacola','Seu carrinho').replaceAll('sua sacola','seu carrinho'),style:const TextStyle(color:AppColors.warning,height:1.5)),
         ]))),
       _section(AnimatedBuilder(animation:CustomerActivity.instance,builder:(context,_)=>ReferenceHomeHeader(address:address,region:region,cartCount:state.cartCount,
-       greeting:'${DateTime.now().hour<12?'Bom dia':DateTime.now().hour<18?'Boa tarde':'Boa noite'}${state.user?['name']==null?'':', ${state.user!['name'].toString().trim().split(' ').first}'}',notificationCount:CustomerActivity.instance.unread,
+       greeting:'${_primeShownPeriod==0?'Bom dia':_primeShownPeriod==1?'Boa tarde':'Boa noite'}${state.user?['name']==null?'':', ${state.user!['name'].toString().trim().split(' ').first}'}',notificationCount:CustomerActivity.instance.unread,
        onAddress:(){if(state.isCustomer){showDeliveryAddressSheet(context);}else{AppNav.instance.go(3);}},onCart:()=>AppNav.instance.go(2),onProfile:(){if(!state.isCustomer){AppNav.instance.go(3);return;}Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const CustomerActivityPage()));})),top:12),
       _section(ReferenceHomeSearch(onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const AllCategoriesPage())))),
       if(categories.isNotEmpty)_section(_HomeCategories(categories:categories),top:12),

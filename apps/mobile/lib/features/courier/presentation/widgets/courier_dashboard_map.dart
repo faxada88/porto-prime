@@ -10,8 +10,8 @@ import '../../../../core/tracking/courier_route_tracker.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/widgets/prime_ui.dart';
 
-const courierGreen = Color(0xFF075A5E);
-const courierInk = Color(0xFF0C202B);
+const courierGreen = Color(0xFF005563);
+const courierInk = Color(0xFF062F36);
 const courierTileUrl = String.fromEnvironment('MAP_TILE_URL',
   defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
 
@@ -25,7 +25,9 @@ LatLng? courierMapPoint(dynamic value) {
   final lat = double.tryParse((value['latitude'] ?? '').toString());
   final lng = double.tryParse((value['longitude'] ?? '').toString());
   if (lat == null || lng == null || !lat.isFinite || !lng.isFinite ||
-      lat.abs() > 90 || lng.abs() > 180) return null;
+      lat.abs() > 90 || lng.abs() > 180) {
+    return null;
+  }
   return LatLng(lat, lng);
 }
 
@@ -87,10 +89,12 @@ class _CourierDashboardMapState extends State<CourierDashboardMap> with WidgetsB
     final session = ApiClient.instance.sessionId;
     _fetching = true;
     try {
-      final result = await ApiClient.instance.request('GET', '/orders/' + id + '/tracking',
+      final result = await ApiClient.instance.request('GET', '/orders/$id/tracking',
         timeout: const Duration(seconds: 8));
       if (!mounted || widget.order?['id']?.toString() != id ||
-          ApiClient.instance.sessionId != session || result is! Map || result['active'] != true) return;
+          ApiClient.instance.sessionId != session || result is! Map || result['active'] != true) {
+        return;
+      }
       final line = <LatLng>[];
       final raw = result['route'];
       if (raw is Map && raw['coordinates'] is List) {
@@ -154,7 +158,7 @@ class _CourierDashboardMapState extends State<CourierDashboardMap> with WidgetsB
     finally { if (mounted) setState(() => _changing = false); }
   }
   Widget _control(IconData icon, String label, VoidCallback? onTap, {bool busy = false}) =>
-    Material(color: const Color(0xDF102B36), shape: const CircleBorder(),
+    Material(color: const Color(0xDF062F36), shape: const CircleBorder(),
       child: IconButton(onPressed: onTap, tooltip: translateLabel(label),
         constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
         icon: busy ? const SizedBox(width: 18, height: 18,
@@ -169,7 +173,7 @@ class _CourierDashboardMapState extends State<CourierDashboardMap> with WidgetsB
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ClipRRect(borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
         child: SizedBox(height: height, child: Stack(fit: StackFit.expand, children: [
-      const ColoredBox(color: Color(0xFF0B2B3C)),
+      const ColoredBox(color: Color(0xFF062F36)),
       FlutterMap(mapController: _map,
         options: MapOptions(initialCenter: center, initialZoom: 12.6,
           onMapReady: () => _ready = true,
@@ -182,7 +186,7 @@ class _CourierDashboardMapState extends State<CourierDashboardMap> with WidgetsB
             userAgentPackageName: 'com.portoprime.porto_prime')),
           if (_route.length > 1 && _snapshotOrderId == widget.order?['id']?.toString())
             PolylineLayer(polylines: [Polyline(points: _route,
-              color: const Color(0xFF24B5FF), strokeWidth: 5)]),
+              color: const Color(0xFF75AEAA), strokeWidth: 5)]),
           MarkerLayer(markers: [
             if (_origin != null) Marker(point: _origin!, width: 32, height: 32,
               child: const _MapPin(icon: AppIcons.store, color: courierGreen)),
@@ -190,16 +194,16 @@ class _CourierDashboardMapState extends State<CourierDashboardMap> with WidgetsB
               child: const _MapPin(icon: AppIcons.mapPin, color: Color(0xFFEC5260))),
             if (_position != null) Marker(point: _position!, width: 68, height: 68,
               child: Container(decoration: BoxDecoration(shape: BoxShape.circle,
-                color: const Color(0xFF159FFF).withValues(alpha: .22)),
+                color: const Color(0xFF75AEAA).withValues(alpha: .22)),
                 alignment: Alignment.center, child: Container(width: 20, height: 20,
                   decoration: BoxDecoration(shape: BoxShape.circle,
-                    color: const Color(0xFF159FFF), border: Border.all(color: Colors.white, width: 3))))),
+                    color: const Color(0xFF75AEAA), border: Border.all(color: Colors.white, width: 3))))),
           ]),
         ]),
       const Positioned.fill(child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-          stops: [0, .35, .65, 1], colors: [Color(0xE6102B36), Color(0x55102B36),
-            Color(0x33102B36), Color(0xDA102B36)]))))),
+          stops: [0, .35, .65, 1], colors: [Color(0xE6062F36), Color(0x55062F36),
+            Color(0x33062F36), Color(0xDA062F36)]))))),
       Positioned(top: inset + 12, left: 20, right: 16, child: Row(children: [
         const Expanded(child: _CourierWordmark()),
         const SizedBox(width: 10),
@@ -253,11 +257,11 @@ class CourierAvailabilityControl extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: online
-                ? const [Color(0xFF008654), Color(0xFF006C50)]
-                : const [Color(0xFF173D48), Color(0xFF102B36)]),
+                ? const [Color(0xFF16858B), Color(0xFF006B73)]
+                : const [Color(0xFF00434D), Color(0xFF062F36)]),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: Colors.white.withValues(alpha: .28)),
-              boxShadow: const [BoxShadow(color: Color(0x23102B36), blurRadius: 18, offset: Offset(0, 5))]),
+              boxShadow: const [BoxShadow(color: Color(0x23062F36), blurRadius: 18, offset: Offset(0, 5))]),
             child: Row(children: [
               Container(width: 40, height: 40,
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), shape: BoxShape.circle),
@@ -272,7 +276,7 @@ class CourierAvailabilityControl extends StatelessWidget {
                   const SizedBox(height: 4),
                   PrimeText(active ? 'Ver detalhes da rota' : online
                     ? 'Toque para ficar offline' : 'Receber novas entregas',
-                    style: const TextStyle(fontSize: 11, height: 1.35, color: Color(0xFFDAEEE7))),
+                    style: const TextStyle(fontSize: 11, height: 1.35, color: Color(0xFFDCE7E2))),
                 ])),
               const SizedBox(width: 10),
               if (changing) const SizedBox(width: 18, height: 18,
@@ -303,7 +307,7 @@ class _CourierWordmark extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text.rich(TextSpan(children: [
           TextSpan(text: 'PORTO ', style: TextStyle(color: Colors.white)),
-          TextSpan(text: 'PRIME', style: TextStyle(color: Color(0xFFF6B33A))),
+          TextSpan(text: 'PRIME', style: TextStyle(color: Color(0xFFF6C64F))),
         ]), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: .2)),
         SizedBox(height: 2),
         Text('D E L I V E R Y', style: TextStyle(color: Colors.white60, fontSize: 7, letterSpacing: 1.8)),
@@ -318,9 +322,9 @@ class _CrownPainter extends CustomPainter {
     final crown = Path()..moveTo(2, 10)..lineTo(8, 15)..lineTo(15, 2)
       ..lineTo(22, 15)..lineTo(28, 10)..lineTo(25, 24)..lineTo(5, 24)..close();
     canvas.drawPath(crown, Paint()..shader = const LinearGradient(
-      colors: [Color(0xFFFFDB77), Color(0xFFF0A71D)]).createShader(const Rect.fromLTWH(0, 0, 30, 28)));
+      colors: [Color(0xFFFCECC4), Color(0xFFD7A02C)]).createShader(const Rect.fromLTWH(0, 0, 30, 28)));
     canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(5, 26, 20, 3),
-      const Radius.circular(1.5)), Paint()..color = const Color(0xFFEFA92C));
+      const Radius.circular(1.5)), Paint()..color = const Color(0xFFD7A02C));
     canvas.restore();
   }
   @override bool shouldRepaint(covariant _CrownPainter oldDelegate) => false;

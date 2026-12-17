@@ -10,7 +10,6 @@ import '../../../../core/state/app_state.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/prime_brand.dart';
-import '../../../../core/widgets/prime_ui.dart';
 
 const publicSupportTopics=<String,String>{'ACCESS':'Não consigo entrar','ACCOUNT':'Minha conta ou cadastro','GENERAL':'Dúvidas e problemas gerais','PARTNERSHIP':'Quero fazer uma parceria','SPONSORSHIP':'Patrocínios e ações comerciais'};
 const _personas=<String,String>{'CUSTOMER':'Cliente','COURIER':'Motoboy','PARTNER':'Parceiro','OTHER':'Ainda não tenho cadastro / outro'};

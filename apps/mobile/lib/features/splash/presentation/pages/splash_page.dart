@@ -1,3 +1,4 @@
+import 'prime_launch_animation.dart';
 import '../../../../core/localization/prime_localization.dart';
 import 'package:flutter/material.dart';
 
@@ -59,7 +60,9 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => const PrimeLaunchAnimation();
+
+  Widget _portoPreviousSplashBuild(BuildContext context) => Scaffold(
         backgroundColor: AppColors.surface,
         body: SafeArea(
           child: Center(

@@ -41,7 +41,7 @@ class CatalogueCartShortcut extends StatelessWidget {
     final label=_countLabel(app.cartCount);
     return Semantics(button:true,excludeSemantics:true,
       label:'$label. ${AppLanguage.instance.translate('Subtotal')}: $price. ${AppLanguage.instance.translate('Ver carrinho')}.',
-      onTap:()=>_open(context),child:Material(color:const Color(0xFF003C46),
+      onTap:()=>_open(context),child:Material(color:const Color(0xFF00434D),
         borderRadius:BorderRadius.circular(22),clipBehavior:Clip.antiAlias,
         child:InkWell(onTap:()=>_open(context),child:Row(children:[
           const Padding(padding:EdgeInsets.only(left:16,right:12),child:Icon(AppIcons.cart,color:Colors.white,size:23)),
@@ -50,9 +50,9 @@ class CatalogueCartShortcut extends StatelessWidget {
               style:const TextStyle(fontSize:12,height:1.3,fontWeight:FontWeight.w700,color:Colors.white)))),
           const SizedBox(width:9),
           Flexible(flex:3,child:Container(padding:const EdgeInsets.symmetric(horizontal:15,vertical:12),
-            decoration:BoxDecoration(color:const Color(0xFF006C75),borderRadius:BorderRadius.circular(22)),
+            decoration:BoxDecoration(color:const Color(0xFF006B73),borderRadius:BorderRadius.circular(22)),
             child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
-              const PrimeText('Subtotal',style:TextStyle(fontSize:8,color:Color(0xFFCBE8E7))),
+              const PrimeText('Subtotal',style:TextStyle(fontSize:8,color:Color(0xFFDCE7E2))),
               const SizedBox(height:2),
               Row(mainAxisSize:MainAxisSize.min,children:[
                 Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Text(price,
@@ -73,24 +73,24 @@ class CatalogueCartShortcut extends StatelessWidget {
       label: '$label. $names. ${AppLanguage.instance.translate('Subtotal dos produtos')}: $price. $action.',
       onTap: () => _open(context),
       child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
-        boxShadow: const [BoxShadow(color: Color(0x280D3446), blurRadius: 24, offset: Offset(0, 7))]),
-        child: Material(color: const Color(0xFF143D4B), borderRadius: BorderRadius.circular(24), clipBehavior: Clip.antiAlias,
+        boxShadow: const [BoxShadow(color: Color(0x28062F36), blurRadius: 24, offset: Offset(0, 7))]),
+        child: Material(color: const Color(0xFF00434D), borderRadius: BorderRadius.circular(24), clipBehavior: Clip.antiAlias,
           child: Ink(decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFF6EABAC), width: 1.5),
-            gradient: const LinearGradient(colors: [Color(0xFF143D4B), Color(0xFF205760)])),
+            border: Border.all(color: const Color(0xFF75AEAA), width: 1.5),
+            gradient: const LinearGradient(colors: [Color(0xFF00434D), Color(0xFF005563)])),
             child: InkWell(onTap: () => _open(context), child: Padding(padding: const EdgeInsets.all(15),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   Container(width: 38, height: 38, alignment: Alignment.center,
-                    decoration: BoxDecoration(color: const Color(0xFFF0FAF7), borderRadius: BorderRadius.circular(13)),
+                    decoration: BoxDecoration(color: const Color(0xFFF5F8F6), borderRadius: BorderRadius.circular(13)),
                     child: AnimatedSwitcher(duration: duration, child: Text('${app.cartCount}',
-                      key: ValueKey(app.cartCount), style: const TextStyle(color: Color(0xFF153E49), fontSize: 17, fontWeight: FontWeight.w800)))),
+                      key: ValueKey(app.cartCount), style: const TextStyle(color: Color(0xFF00434D), fontSize: 17, fontWeight: FontWeight.w800)))),
                   const SizedBox(width: 10),
                   Expanded(flex: 4, child: PrimeText(label, style: const TextStyle(color: Colors.white,
                     fontSize: 12, height: 1.3, fontWeight: FontWeight.w800))),
                   const SizedBox(width: 10),
                   Flexible(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    const PrimeText('Subtotal', style: TextStyle(color: Color(0xFFC7E3E4), fontSize: 9)),
+                    const PrimeText('Subtotal', style: TextStyle(color: Color(0xFFC7E6DA), fontSize: 9)),
                     const SizedBox(height: 3),
                     FittedBox(fit: BoxFit.scaleDown, child: Text(price, style: const TextStyle(color: Colors.white, fontSize: 17, height: 1.2, fontWeight: FontWeight.w800))),
                   ])),
@@ -101,11 +101,11 @@ class CatalogueCartShortcut extends StatelessWidget {
                     child: _ProductPreview(image: (app.product(entry.key)?['imageUrl'] ?? '').toString())),
                   const SizedBox(width: 3),
                   Expanded(child: Text(names, maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xFFE0F0EE), fontSize: 10, height: 1.35))),
+                    style: const TextStyle(color: Color(0xFFE2F2EE), fontSize: 10, height: 1.35))),
                   const SizedBox(width: 9),
                   Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                    decoration: BoxDecoration(color: const Color(0xFFF0FAF7), borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(AppIcons.arrowRight, size: 19, color: Color(0xFF153E49))),
+                    decoration: BoxDecoration(color: const Color(0xFFF5F8F6), borderRadius: BorderRadius.circular(12)),
+                    child: const Icon(AppIcons.arrowRight, size: 19, color: Color(0xFF00434D))),
                 ]),
                 const SizedBox(height: 9),
                 PrimeText(action, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white,
@@ -119,7 +119,7 @@ class _ProductPreview extends StatelessWidget {
   final String image;
   @override Widget build(BuildContext context) => ClipRRect(borderRadius: BorderRadius.circular(9),
     child: SizedBox(width: 30, height: 34, child: ColoredBox(color: Colors.white,
-      child: image.isEmpty ? const Icon(AppIcons.cart, size: 17, color: Color(0xFF527681))
+      child: image.isEmpty ? const Icon(AppIcons.cart, size: 17, color: Color(0xFF16858B))
         : Image.network(image, fit: BoxFit.contain, excludeFromSemantics: true,
-            errorBuilder: (_, error, stack) => const Icon(AppIcons.cart, size: 17, color: Color(0xFF527681))))));
+            errorBuilder: (_, error, stack) => const Icon(AppIcons.cart, size: 17, color: Color(0xFF16858B))))));
 }

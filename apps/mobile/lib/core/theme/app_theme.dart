@@ -3,42 +3,42 @@ import 'package:flutter/material.dart';
 abstract final class AppColors {
   // Porto Prime — airy white, pearl surfaces and restrained coastal teal.
   // Legacy token names preserve all existing widget contracts.
-  static const ocean900 = Color(0xFF142E35);
-  static const ocean800 = Color(0xFF1C4149);
-  static const ocean700 = Color(0xFF236572);
-  static const ocean600 = Color(0xFF2D7883);
-  static const ocean500 = Color(0xFF47909A);
-  static const ocean300 = Color(0xFFAED6DA);
-  static const ocean100 = Color(0xFFE5F2F3);
-  static const ocean50 = Color(0xFFF2F9FA);
+  static const ocean900 = Color(0xFF062F36);
+  static const ocean800 = Color(0xFF00434D);
+  static const ocean700 = Color(0xFF005563);
+  static const ocean600 = Color(0xFF006B73);
+  static const ocean500 = Color(0xFF16858B);
+  static const ocean300 = Color(0xFFA6D6D2);
+  static const ocean100 = Color(0xFFE2F2EE);
+  static const ocean50 = Color(0xFFF0F8F5);
 
-  static const sun500 = Color(0xFFC6E5E8);
-  static const sun200 = Color(0xFFE3F2F3);
-  static const sand100 = Color(0xFFEDF5F6);
-  static const sand50 = Color(0xFFF7FAFB);
+  static const sun500 = Color(0xFFF6C64F);
+  static const sun200 = Color(0xFFFCECC4);
+  static const sand100 = Color(0xFFFBF2DF);
+  static const sand50 = Color(0xFFFFFCF5);
 
-  static const coral600 = Color(0xFFB9412D);
-  static const coral100 = Color(0xFFFCEDE7);
-  static const lavender100 = Color(0xFFEDE9FF);
-  static const violet600 = Color(0xFF6D5AA8);
-  static const sky100 = Color(0xFFE5F3FB);
-  static const sky700 = Color(0xFF356D8D);
+  static const coral600 = Color(0xFFB63C40);
+  static const coral100 = Color(0xFFFBECEE);
+  static const lavender100 = Color(0xFFE2F2EE);
+  static const violet600 = Color(0xFF005563);
+  static const sky100 = Color(0xFFE2F2EE);
+  static const sky700 = Color(0xFF005563);
 
-  static const ink = Color(0xFF1D3037);
-  static const inkSoft = Color(0xFF455C65);
-  static const muted = Color(0xFF60747C);
-  static const subtle = Color(0xFF82949B);
-  static const canvas = Color(0xFFF7FAFB);
+  static const ink = Color(0xFF102F35);
+  static const inkSoft = Color(0xFF3C585D);
+  static const muted = Color(0xFF587178);
+  static const subtle = Color(0xFF758A8D);
+  static const canvas = Color(0xFFF5F8F6);
   static const surface = Color(0xFFFFFFFF);
-  static const surfaceSoft = Color(0xFFFAFCFD);
-  static const surfaceMuted = Color(0xFFEDF3F5);
-  static const surfaceSun = Color(0xFFF7FAFB);
-  static const surfaceOcean = Color(0xFFEFF8F9);
-  static const overlay = Color(0x99061210);
-  static const stroke = Color(0xFFE1EAED);
-  static const strokeStrong = Color(0xFFC5D9DE);
-  static const success = Color(0xFF2D9B70);
-  static const warning = Color(0xFF8D611D);
+  static const surfaceSoft = Color(0xFFFAFCFA);
+  static const surfaceMuted = Color(0xFFECF2EF);
+  static const surfaceSun = Color(0xFFFFFAEF);
+  static const surfaceOcean = Color(0xFFEDF7F3);
+  static const overlay = Color(0x99102F35);
+  static const stroke = Color(0xFFDCE7E2);
+  static const strokeStrong = Color(0xFFB9D2CB);
+  static const success = Color(0xFF16724F);
+  static const warning = Color(0xFF8C600C);
   static const danger = coral600;
 
   // Compatibilidade com telas existentes.
@@ -48,11 +48,11 @@ abstract final class AppColors {
   static const sun = sun500;
   static const coral = coral600;
   static const coralStrong = coral600;
-  static const orange = Color(0xFFFFA95C);
+  static const orange = Color(0xFFB97519);
   static const peach = coral100;
   static const cream = sand50;
   static const mint = ocean100;
-  static const mintStrong = Color(0xFFCDE7E9);
+  static const mintStrong = Color(0xFFC7E6DA);
   static const lavender = lavender100;
   static const sky = sky100;
   static const white = surface;
@@ -62,7 +62,7 @@ abstract final class AppColors {
   static const primaryDark = ocean800;
   static const action = ocean700;
   static const actionSoft = ocean100;
-  static const electric = Color(0xFF90CCD1);
+  static const electric = Color(0xFFA6D6D2);
   static const midnight = ocean900;
   static const accent = coral600;
 }

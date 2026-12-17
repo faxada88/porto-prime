@@ -1,6 +1,7 @@
 import '../../../../core/localization/prime_localization.dart';
 import '../../../../core/widgets/prime_brand.dart';
 import '../../../../core/widgets/prime_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -92,6 +93,51 @@ class _SupportPageState extends State<SupportPage> with WidgetsBindingObserver {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SupportConversationPage(threadId:id)));
     if (mounted) _load();
   }
+  bool _requestingDeletion = false;
+  String? _deletionRequestId;
+
+  Future<void> _requestAccountDeletion() async {
+    if (_requestingDeletion) return;
+    setState(() => _requestingDeletion = true);
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Solicitar exclusão da conta?'),
+          content: const Text(
+            'Sua solicitação de exclusão da conta e dos dados associados será enviada '
+            'à equipe Porto Prime. Você pode acompanhar a resposta em Ajuda e suporte. '
+            'Também pode entrar em contato pelo e-mail portoprimedelivery@gmail.com.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Voltar')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Enviar solicitação')),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      _deletionRequestId ??= _requestId();
+      final result = await AppState.instance.api.request('POST', '/support/threads', body: {
+        'category': 'Outros assuntos',
+        'subject': 'Solicitação de exclusão de conta',
+        'text': 'Solicito a exclusão da minha conta Porto Prime Delivery e dos dados pessoais associados.',
+        'requestId': _deletionRequestId,
+      });
+      final id = result['id'];
+      if (id is! String || id.isEmpty) throw const FormatException('Protocolo ausente');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Solicitação de exclusão registrada.')));
+      await _open(id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Não foi possível confirmar o protocolo. Confira seus atendimentos ou tente novamente.'),
+      ));
+    } finally {
+      if (mounted) setState(() => _requestingDeletion = false);
+    }
+  }
+
   Future<void> _new() async {
     if (_categories.isEmpty) return;
     final id = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => _NewSupportPage(categories:_categories,orderId:widget.orderId)));
@@ -108,9 +154,26 @@ class _SupportPageState extends State<SupportPage> with WidgetsBindingObserver {
       body:SafeArea(child:RefreshIndicator(onRefresh:_load,child:ListView(
         physics:const AlwaysScrollableScrollPhysics(), padding:const EdgeInsets.all(20),
         children:[
+          if (widget.orderId == null)
+            Align(alignment:Alignment.centerLeft,child:TextButton(
+              onPressed:() async {
+                final base=AppState.instance.api.baseUrl;
+                final uri=Uri.parse('$base/support/privacidade');
+                try {
+                  if(await launchUrl(uri,mode:LaunchMode.externalApplication)) return;
+                } catch (_) {}
+                if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content:Text('Não foi possível abrir a política. Contato: portoprimedelivery@gmail.com')));
+              },child:const Text('Política de privacidade'))),
           _SupportHero(title:partner ? 'Seu parceiro, em cada etapa.' : 'Conte com a Porto Prime.', subtitle:partner ? 'Abra um ticket sobre comissões, saques, indicações ou cadastro. Acompanhe cada resposta aqui.' : widget.orderId != null ? 'Fale com a distribuidora sobre o pedido #${_short(widget.orderId!)}. Nossa equipe recebe sua mensagem nesta conversa.' : 'Pedidos, entregas e sua conta. Um canal direto com a nossa equipe.'),
           const SizedBox(height:20),
           FilledButton.icon(onPressed:_categories.isEmpty ? null : _new,icon:const Icon(AppIcons.plus,size:19),label:PrimeText(partner ? 'Abrir ticket' : 'Iniciar conversa')),
+          if (widget.orderId == null)
+            TextButton.icon(
+              onPressed: _requestingDeletion ? null : _requestAccountDeletion,
+              icon: const Icon(Icons.person_remove_outlined),
+              label: const Text('Solicitar exclusão da conta'),
+            ),
           const SizedBox(height:24),
           PrimeText(widget.orderId != null ? 'Atendimento do pedido' : 'Seus atendimentos',style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800,color:AppColors.ink)),
           const SizedBox(height:12),
@@ -163,7 +226,7 @@ class _NewSupportPageState extends State<_NewSupportPage> {
   Widget build(BuildContext context) => Scaffold(backgroundColor:AppColors.canvas,appBar:AppBar(title:PrimeText(AppState.instance.isPartner ? 'Novo ticket' : 'Falar com a equipe')),body:SafeArea(child:Form(key:_form,child:ListView(padding:const EdgeInsets.all(20),children:[
     const _SupportHero(title:'Vamos resolver juntos.',subtitle:'Selecione o assunto e conte o que aconteceu. Quanto mais claro, melhor podemos ajudar.'),
     const SizedBox(height:24),
-    DropdownButtonFormField<String>(itemHeight: null, value:_category,isExpanded:true,decoration:const PrimeInputDecoration(labelText:'Como podemos ajudar?'),items:widget.categories.map((c) => DropdownMenuItem(value:c,child:PrimeText(c))).toList(),onChanged:_sending ? null : (v) => setState(() => _category = v)),
+    DropdownButtonFormField<String>(itemHeight: null, initialValue:_category,isExpanded:true,decoration:const PrimeInputDecoration(labelText:'Como podemos ajudar?'),items:widget.categories.map((c) => DropdownMenuItem(value:c,child:PrimeText(c))).toList(),onChanged:_sending ? null : (v) => setState(() => _category = v)),
     const SizedBox(height:18),
     TextFormField(scrollPadding: const EdgeInsets.all(80), controller:_subject,enabled:!_sending,maxLength:120,decoration:const PrimeInputDecoration(labelText:'Título',hintText:'Um resumo do que você precisa'),validator: localizeValidator((v) => v == null || v.trim().isEmpty ? 'Informe o título do atendimento' : null)),
     const SizedBox(height:8),
@@ -271,7 +334,7 @@ class _StatusPill extends StatelessWidget {
  const _StatusPill({required this.status});
  final String status;
  @override
- Widget build(BuildContext context) => Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),decoration:BoxDecoration(color:status == 'RESOLVED' ? AppColors.ocean100 : status == 'IN_PROGRESS' ? AppColors.sky100 : AppColors.sun200,borderRadius:BorderRadius.circular(8)),child:PrimeText(_status(status),style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:status == 'OPEN' ? const Color(0xFF73501B) : AppColors.ocean700)));
+ Widget build(BuildContext context) => Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),decoration:BoxDecoration(color:status == 'RESOLVED' ? AppColors.ocean100 : status == 'IN_PROGRESS' ? AppColors.sky100 : AppColors.sun200,borderRadius:BorderRadius.circular(8)),child:PrimeText(_status(status),style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:status == 'OPEN' ? const Color(0xFF8C600C) : AppColors.ocean700)));
 }
 class _SupportSkeleton extends StatelessWidget {
  const _SupportSkeleton();

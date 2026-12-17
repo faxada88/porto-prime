@@ -44,8 +44,8 @@ class PrimeAnimatedNavigation extends StatefulWidget {
   final ValueChanged<int> onSelect;
   final bool enabled;
   final double maxWidth;
-  static const petrol = Color(0xFF073E43);
-  static const inactive = Color(0xFF657E7B);
+  static const petrol = Color(0xFF00434D);
+  static const inactive = Color(0xFF16858B);
   static const capsuleKey = ValueKey('prime_navigation_capsule');
   static Key destinationKey(int value) => ValueKey('prime_navigation_destination_$value');
   @override State<PrimeAnimatedNavigation> createState() => _PrimeAnimatedNavigationState();
@@ -202,10 +202,10 @@ class _PrimeAnimatedNavigationState extends State<PrimeAnimatedNavigation>
         );
         return DecoratedBox(decoration: BoxDecoration(color: Colors.white,
           borderRadius: BorderRadius.circular(29),
-          boxShadow: const [BoxShadow(color: Color(0x07073E43), blurRadius: 18, offset: Offset(0, 4))]),
+          boxShadow: const [BoxShadow(color: Color(0x0700434D), blurRadius: 18, offset: Offset(0, 4))]),
           child: Material(color: Colors.white, clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(29),
-            side: const BorderSide(color: Color(0xFFE0E9E8))),
+            side: const BorderSide(color: Color(0xFFDCE7E2))),
           child: width > constraints.maxWidth
             ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: body) : body));
       })),
@@ -262,7 +262,7 @@ class _PrimeNavigationButtonState extends State<_PrimeNavigationButton> {
           borderRadius: BorderRadius.circular(22),
           enableFeedback: false, splashFactory: NoSplash.splashFactory,
           splashColor: Colors.transparent, highlightColor: Colors.transparent,
-          focusColor: const Color(0x18073E43), hoverColor: const Color(0x08073E43),
+          focusColor: const Color(0x1800434D), hoverColor: const Color(0x0800434D),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             SizedBox(height: 44, child: Center(child: SizedBox(width: 44, height: 44,
               child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,6 +24,8 @@ class ApiClient {
     if (configured.isNotEmpty) {
       return configured.replaceAll(RegExp(r'/$'), '');
     }
+
+    if (!kIsWeb) return 'http://10.0.2.2:3000/api';
 
     final current = Uri.base;
     var host = current.host.replaceFirst(

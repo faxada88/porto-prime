@@ -17,7 +17,7 @@ PhoneNumber? parseInternationalPhone(String raw, String country) {
   if (iso == null && fallback == null) return null;
   final number = iso != null
    ? PhoneNumber.parse(value, callerCountry: iso)
-   : PhoneNumber.parse(value.startsWith('+') ? value : '+' + (fallback?.phoneCode ?? '') + value);
+   : PhoneNumber.parse(value.startsWith('+') ? value : '+${fallback?.phoneCode ?? ''}$value');
   return number.isValid() && RegExp(r'^\+[1-9]\d{1,14}$').hasMatch(number.international) ? number : null;
  } catch (_) { return null; }
 }

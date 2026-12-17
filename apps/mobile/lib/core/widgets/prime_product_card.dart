@@ -48,10 +48,10 @@ class _PrimeProductCardState extends State<PrimeProductCard> {
       return CategoryProductSurface(product:p,name:(p['name']??'Produto').toString(),description:description,
         price:_money(price),oldPrice:oldPrice!=null&&oldPrice>price?_money(oldPrice):null,
         discount:discount,available:available,onOpen:widget.onOpen,fullWidthControl:qty>0,
-        image:image.isNotEmpty?Image.network(image,fit:BoxFit.cover,cacheWidth:768,errorBuilder:(_,__,___)=>_FallbackProduct(icon:AppIcons.categoryVisual(category,iconKey:p['category']?['iconKey']?.toString()).icon,exact:true)):_FallbackProduct(icon:AppIcons.categoryVisual(category,iconKey:p['category']?['iconKey']?.toString()).icon,exact:true),
+        image:image.isNotEmpty?Image.network(image,fit:BoxFit.cover,cacheWidth:768,errorBuilder:(_,_,_)=>_FallbackProduct(icon:AppIcons.categoryVisual(category,iconKey:p['category']?['iconKey']?.toString()).icon,exact:true)):_FallbackProduct(icon:AppIcons.categoryVisual(category,iconKey:p['category']?['iconKey']?.toString()).icon,exact:true),
         control:!available?const SizedBox(height:44):qty==0
-          ?Semantics(button:true,label:translateLabel('Adicionar '+(p['name']??'produto').toString()),child:IconButton.filled(
-            style:IconButton.styleFrom(backgroundColor:const Color(0xFF003E48),foregroundColor:Colors.white),
+          ?Semantics(button:true,label:translateLabel('Adicionar ${p['name']??'produto'}'),child:IconButton.filled(
+            style:IconButton.styleFrom(backgroundColor:const Color(0xFF00434D),foregroundColor:Colors.white),
             onPressed:()=>state.addProduct(id),icon:const Icon(AppIcons.plus,size:23)))
           :_QuantityControl(qty:qty,onMinus:()=>state.changeQty(id,-1),onPlus:state.canIncreaseQuantity(id)?()=>state.changeQty(id,1):null));
     }
@@ -61,7 +61,7 @@ class _PrimeProductCardState extends State<PrimeProductCard> {
       return ReferenceProductSurface(name:(p['name']??'Produto').toString(),description:description,
         price:_money(price),oldPrice:oldPrice!=null&&oldPrice>price?_money(oldPrice):null,
         discount:discount,available:available,onOpen:widget.onOpen,fullWidthControl:qty>0,
-        image:image.isNotEmpty?Image.network(image,fit:BoxFit.cover,alignment:Alignment.center,cacheWidth:768,errorBuilder:(_,__,___)=>fallback):fallback,
+        image:image.isNotEmpty?Image.network(image,fit:BoxFit.cover,alignment:Alignment.center,cacheWidth:768,errorBuilder:(_,_,_)=>fallback):fallback,
         control:!available?const SizedBox(height:44):qty==0
           ?_AddButton(onTap:()=>state.addProduct(id),productName:(p['name']??'produto').toString(),compact:false,cartIcon:true)
           :_QuantityControl(qty:qty,onMinus:()=>state.changeQty(id,-1),onPlus:state.canIncreaseQuantity(id)?()=>state.changeQty(id,1):null));
@@ -140,7 +140,7 @@ class _PrimeProductCardState extends State<PrimeProductCard> {
                               child: image.isNotEmpty
                                   ? Image.network(image, fit: BoxFit.cover, alignment: Alignment.center,
                                       cacheWidth: 768, filterQuality: FilterQuality.medium,
-                                      errorBuilder: (_, __, ___) =>
+                                      errorBuilder: (_, _, _) =>
                                         _FallbackProduct(icon: AppIcons.categoryVisual(category, iconKey: p['category']?['iconKey']?.toString()).icon,
                                           exact: p['category']?['iconKey'] != null))
                                   : _FallbackProduct(icon: AppIcons.categoryVisual(category, iconKey: p['category']?['iconKey']?.toString()).icon,
@@ -302,7 +302,7 @@ class _PrimeProductCardState extends State<PrimeProductCard> {
 }
 
 String _money(double value) =>
-    'R\$ ' + value.toStringAsFixed(2).replaceAll('.', ',');
+    'R\$ ${value.toStringAsFixed(2).replaceAll('.', ',')}';
 
 class _DiscountBadge extends StatelessWidget {
   const _DiscountBadge({required this.value});
@@ -323,7 +323,7 @@ class _DiscountBadge extends StatelessWidget {
       ],
     ),
     child: PrimeText(
-      '-' + value.toString() + '%',
+      '-$value%',
       style: const TextStyle(
         color: Colors.white,
         fontSize: AppFontSize.caption,
@@ -372,7 +372,7 @@ class _AddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: translateLabel( 'Adicionar ' + productName),
+    label: translateLabel( 'Adicionar $productName'),
     child: Material(
       color: cartIcon ? AppColors.ocean100 : AppColors.ocean900,
       borderRadius: BorderRadius.circular(AppRadius.md),

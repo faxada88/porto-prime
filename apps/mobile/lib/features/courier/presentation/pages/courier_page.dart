@@ -1,3 +1,9 @@
+import '../../../../core/state/courier_return_sync.dart';
+import '../../../referrals/referral_page.dart';
+import '../widgets/porto_prime_referral_premium_ui.dart';
+import '../widgets/courier_wallet_movement.dart';
+import '../widgets/courier_wallet_live.dart';
+import '../widgets/courier_withdrawal_request.dart';
 import '../../../../core/utils/print_order_number.dart';
 import '../widgets/courier_review_success.dart';
 import '../widgets/courier_account_status.dart';
@@ -15,7 +21,7 @@ import '../widgets/courier_dashboard_header.dart';
 import '../widgets/courier_assigned_delivery.dart';
 import '../widgets/courier_workflow_layout.dart';
 import '../widgets/courier_withdrawal_feedback.dart';
-import '../widgets/courier_withdrawal_request.dart';
+import '../widgets/courier_withdrawal_live_sheet.dart';
 import '../widgets/incoming_delivery_offer_sheet.dart';
 import 'courier_operations_dashboard.dart';
 import 'courier_demand_notice.dart';
@@ -37,8 +43,8 @@ class CourierPage extends StatefulWidget {
   State<CourierPage> createState() => _CourierPageState();
 }
 
-class _CourierPageState extends State<CourierPage> {
-  Timer? _heartbeatTimer;
+class _CourierPageState extends State<CourierPage> with WidgetsBindingObserver {
+
   Timer? _refreshTimer;
   int _refreshTicks=0;
   bool _navBusy = false;
@@ -55,8 +61,35 @@ class _CourierPageState extends State<CourierPage> {
   final _operationsScroll = ScrollController();
   String? _lastPresentedOfferId;
   bool _offerModalOpen = false;
+  bool _referralPromoPresented=false;
+  bool _referralPromoLoading=false;
   bool _deliverySheetActive=false;
   String? _soundingOfferId;
+
+  String? _visibleReturnId;
+
+  void _revealPendingReturn(AppState state) {
+    final order = state.courierDelivery;
+    if (!state.isCourier || state.courierRestricted ||
+        order == null || !pendingCourierReturn(order)) {
+      _visibleReturnId = null;
+      return;
+    }
+    final id = order['id']?.toString();
+    if (id == _visibleReturnId) return;
+    _visibleReturnId = id;
+    if (id == null) return;
+    _approvalWelcomeUser = null;
+    // A ficha da entrega, o PIN e a oferta antiga não podem esconder o retorno.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _visibleReturnId != id || !pendingCourierReturn(state.courierDelivery)) return;
+      final page = ModalRoute.of(context);
+      if (page != null && page.isActive && !page.isCurrent) {
+        Navigator.of(context).popUntil((route) => route == page || route.isFirst);
+      }
+    });
+  }
+
 
   void _syncOfferSound() {
     final state=AppState.instance;
@@ -71,6 +104,7 @@ class _CourierPageState extends State<CourierPage> {
     if (_accountWasRestricted && !restricted && state.isCourier) _approvalWelcomeUser = state.user?['id']?.toString();
     if (restricted || !state.isCourier) _approvalWelcomeUser = null;
     _accountWasRestricted = restricted;
+    _revealPendingReturn(state);
     if(_soundingOfferId==null)return;
     final stillAvailable=state.courierOffers.any((offer)=>(offer['offerId']??offer['orderId']).toString()==_soundingOfferId);
     if(!state.isCourier||!state.courierOnline||state.courierDelivery!=null||!stillAvailable){stopDeliveryOfferSound();_soundingOfferId=null;}
@@ -79,8 +113,10 @@ class _CourierPageState extends State<CourierPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     AppState.instance.addListener(_syncOfferSound);
     unawaited(_loadReadUpdates());
+
     Future<void>(() async {
       try {
         await AppState.instance.heartbeatCourier();
@@ -88,20 +124,18 @@ class _CourierPageState extends State<CourierPage> {
         unawaited(AppState.instance.refreshCourier().catchError((_) {}));
       } catch (_) {}
     });
-    _heartbeatTimer = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) async {
-        try {
-          await AppState.instance.heartbeatCourier();
-        } catch (_) {}
-      },
-    );
+
     _refreshTimer = Timer.periodic(
       const Duration(seconds: 5),
       (_) async {
         final state=AppState.instance;
         // Socket is the primary path; polling only recovers missed events.
-        if(state.realtime.connected && ++_refreshTicks%3!=0)return;
+        if(state.realtime.connected && ++_refreshTicks%3!=0) {
+          if(state.courierDelivery!=null) {
+            await state.refreshCourierOperations().catchError((_) {});
+          }
+          return;
+        }
         try {
           await state.refreshCourier();
         } catch (_) {}
@@ -110,28 +144,122 @@ class _CourierPageState extends State<CourierPage> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted && AppState.instance.isCourier) {
+      unawaited(AppState.instance.heartbeatCourier().catchError((_) {}));
+      unawaited(AppState.instance.loadWallet().catchError((_) {}));
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     AppState.instance.removeListener(_syncOfferSound);
     stopDeliveryOfferSound();
-    _heartbeatTimer?.cancel();
+
     _refreshTimer?.cancel();
     _operationsScroll.dispose();
     super.dispose();
   }
 
+  // Apenas o gatilho visual: aguarda a funcao atual terminar permissoes
+  // e receber do servidor a confirmacao de que o motoboy esta online.
+  Future<void> _setCourierOnlineWithReferralPromo(bool online, {BuildContext? sectionContext}) async {
+    final state = AppState.instance;
+    final account = state.user?['id']?.toString();
+    final wasOnline = state.courierOnline;
+    await state.setCourierOnline(online);
+    if (!mounted || !state.isCourier || state.user?['id']?.toString() != account) return;
+    if (!online) {
+      if (!state.courierOnline) _referralPromoPresented = false;
+      return;
+    }
+    // Permissao negada, falha na API, ou nenhum novo ciclo online: nao exibir.
+    if (wasOnline || !state.courierOnline || state.courierRestricted) return;
+    _referralPromoPresented = false;
+    if (sectionContext != null && sectionContext.mounted) {
+      Navigator.of(sectionContext).pop();
+      // Aguardar a animacao de fechamento da folha de configuracoes.
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+    }
+    if (!mounted || !state.isCourier || !state.courierOnline ||
+        state.user?['id']?.toString() != account) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && state.isCourier && state.courierOnline &&
+          state.user?['id']?.toString() == account) {
+        unawaited(_presentReferralPromo());
+      }
+    });
+  }
+
+  // Divulgação visual opcional, sem modificar presença, ofertas ou cadastro.
+  Future<void> _presentReferralPromo() async {
+    if (_referralPromoPresented || _referralPromoLoading || !mounted) return;
+    final state=AppState.instance;
+    final id=state.user?['id']?.toString();
+    if (id==null || !state.isCourier || state.courierRestricted || !state.courierOnline) return;
+    _referralPromoLoading=true;
+    try {
+      final response=Map<String,dynamic>.from(
+        await state.api.request('GET','/referrals/mine')
+      );
+      if (!mounted || state.user?['id']?.toString()!=id ||
+          !state.isCourier || state.courierRestricted || !state.courierOnline ||
+          _approvalWelcomeUser!=null ||
+          state.courierDelivery!=null || state.courierOffers.isNotEmpty ||
+          _offerModalOpen || _deliverySheetActive || _logoutDialogOpen ||
+          ModalRoute.of(context)?.isCurrent!=true) {
+        return;
+      }
+      final config=Map<String,dynamic>.from(response['config'] as Map);
+      if (config['enabled']!=true) return;
+      final campaign=PortoReferralCampaignView(
+        referrerBonus:((config['inviterCents'] as num?)??0).toDouble()/100,
+        invitedBonus:((config['inviteeCents'] as num?)??0).toDouble()/100,
+        requiredDeliveries:((config['target'] as num?)??0).toInt(),
+        validDays:((config['days'] as num?)??0).toInt(),
+      );
+      _referralPromoPresented=true;
+      final open=await showDialog<bool>(
+        context:context,
+        barrierColor:Colors.black.withValues(alpha:.58),
+        builder:(dialogContext)=>PortoReferralPremiumPopup(
+          campaign:campaign,
+          onIndicate:()=>Navigator.of(dialogContext).pop(true),
+          onDismiss:()=>Navigator.of(dialogContext).pop(false),
+        ),
+      );
+      if(open==true && mounted && state.user?['id']?.toString()==id && state.isCourier) {
+        await _openDriverSection(context,'referrals');
+      }
+    } catch (_) {
+      // Promoções nunca bloqueiam o funcionamento do motoboy.
+    } finally {
+      _referralPromoLoading=false;
+    }
+  }
+
   void _presentIncomingOfferIfNeeded(BuildContext context, AppState state) {
     if (_logoutDialogOpen || _signingOut || _offerModalOpen || state.courierDelivery != null || !state.courierOnline ||
-        state.courierOffers.isEmpty) return;
+        state.courierOffers.isEmpty) {
+      return;
+    }
     final offer = Map<String, dynamic>.from(state.courierOffers.first);
     final id = (offer['offerId'] ?? offer['orderId'])?.toString();
     final expiry = DateTime.tryParse(offer['expiresAt']?.toString() ?? '');
     if (id == null || id == _lastPresentedOfferId || expiry == null ||
-        !expiry.isAfter(DateTime.now())) return;
+        !expiry.isAfter(DateTime.now())) {
+      return;
+    }
     _lastPresentedOfferId = id;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || !state.isCourier || !state.courierOnline ||
           state.courierDelivery != null ||
-          !state.courierOffers.any((o) => (o['offerId'] ?? o['orderId']).toString() == id)) return;
+          !state.courierOffers.any((o) => (o['offerId'] ?? o['orderId']).toString() == id)) {
+        return;
+      }
       _soundingOfferId = id;
       startDeliveryOfferSound(expiry);
       HapticFeedback.heavyImpact();
@@ -252,7 +380,7 @@ class _CourierPageState extends State<CourierPage> {
                   height: 68,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [AppColors.mint, Color(0xFFF6FBF9)],
+                      colors: [AppColors.mint, Color(0xFFFAFCFA)],
                     ),
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: AppColors.mintStrong),
@@ -304,7 +432,7 @@ class _CourierPageState extends State<CourierPage> {
                     counterText: '',
                     hintText: '••••',
                     hintStyle: const TextStyle(
-                      color: Color(0xFFB8C1BD),
+                      color: Color(0xFFA7B8B2),
                       letterSpacing: 12,
                     ),
                     filled: true,
@@ -385,9 +513,17 @@ class _CourierPageState extends State<CourierPage> {
                                   if (dialogContext.mounted) {
                                     Navigator.pop(dialogContext);
                                   }
-                                  if (context.mounted && Navigator.of(context).canPop()) {
+                                  // Close only the delivery sheet, never the courier home page.
+                                  if (context.mounted && ModalRoute.of(context) is PopupRoute) {
                                     Navigator.pop(context);
                                   }
+                                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                                    if (mounted &&
+                                        AppState.instance.courierDelivery == null &&
+                                        AppState.instance.courierOffers.isEmpty) {
+                                      unawaited(_showDeliveryCompletedDialog());
+                                    }
+                                  });
                                 } catch (e) {
                                   if (dialogContext.mounted) {
                                     setDialogState(() {
@@ -426,6 +562,43 @@ class _CourierPageState extends State<CourierPage> {
     pin.dispose();
   }
 
+  Future<void> _showDeliveryCompletedDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+        backgroundColor: Colors.white,
+        title: const Column(children: [
+          CircleAvatar(
+            radius: 32,
+            backgroundColor: Color(0xFFE4F8EE),
+            child: Icon(Icons.check_circle_rounded,
+              size: 40, color: Color(0xFF007A62)),
+          ),
+          SizedBox(height: 16),
+          Text('Entrega concluída!', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800,
+              color: Color(0xFF073E36))),
+        ]),
+        content: const Text(
+          'O pedido foi entregue com sucesso. Você já pode receber novas entregas se continuar online.',
+          textAlign: TextAlign.center,
+          style: TextStyle(height: 1.5, color: Color(0xFF526C64)),
+        ),
+        actions: [
+          SizedBox(width: double.infinity, child: FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF006E5D),
+              minimumSize: const Size.fromHeight(48),
+            ),
+            child: const Text('Continuar'),
+          )),
+        ],
+      ),
+    );
+  }
+
   Future<void> _openDriverMenu(BuildContext context) async {
     try { await AppState.instance.loadWallet(); } catch (_) {}
     if (!mounted) return;
@@ -454,6 +627,7 @@ class _CourierPageState extends State<CourierPage> {
     String section,
   ) async {
     if (section == 'home') return;
+    if (section == 'referrals') { await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReferralPage())); return; }
     try {
       await Future.wait([
         AppState.instance.refreshCourier(),
@@ -461,6 +635,10 @@ class _CourierPageState extends State<CourierPage> {
       ]);
     } catch (_) {}
     if (!mounted) return;
+    if (section == 'wallet') {
+      await _requestWithdrawal(context);
+      return;
+    }
 
     await showModalBottomSheet<void>(
       context: context,
@@ -481,6 +659,7 @@ class _CourierPageState extends State<CourierPage> {
             if (mounted) _confirmLogout();
           });
         },
+        onAvailabilityChanged: (online) => _setCourierOnlineWithReferralPromo(online, sectionContext: sectionContext),
         onWithdraw: () => _requestWithdrawal(context),
         onOpenDelivery: (order) => _showDeliverySheet(
           context,
@@ -494,6 +673,7 @@ class _CourierPageState extends State<CourierPage> {
   Future<void> _requestWithdrawal(BuildContext context) async {
     if (_withdrawalDialogOpen) return;
     _withdrawalDialogOpen = true;
+    final payoutRequestId = AppState.instance.newFinanceRequestId();
     final accountId = AppState.instance.user?['id'];
     final controller = TextEditingController();
     final pixController = TextEditingController(text: AppState.instance.walletSummary['pixKey']?.toString() ?? '');
@@ -501,6 +681,7 @@ class _CourierPageState extends State<CourierPage> {
     String? pixType = const ['CPF','CNPJ','EMAIL','PHONE','RANDOM'].contains(savedType) ? savedType : null;
     String? error;
     bool loading = false;
+    bool returnToWallet = false;
 
     try {
       final receipt = await showDialog<Map<String, dynamic>>(
@@ -508,62 +689,90 @@ class _CourierPageState extends State<CourierPage> {
         barrierDismissible: false,
         barrierColor: Colors.black.withValues(alpha: .55),
         builder: (dialogContext) => StatefulBuilder(
-          builder: (dialogContext, setDialogState) => PopScope(
-            canPop: !loading,
-            child: CourierWithdrawalRequestPanel(
-              availableBalance: double.tryParse(
-                    AppState.instance.walletSummary['availableBalance']?.toString() ?? '') ?? 0,
-              amountController: controller,
-              pixController: pixController,
-              pixType: pixType,
-              onPixTypeChanged: (value) => setDialogState(() => pixType = value),
-              loading: loading,
-              error: error == null ? null : PrimeMessages.friendly(error!),
-              onCancel: () => Navigator.pop(dialogContext),
-              onSubmit: () async {
-                final raw = controller.text.replaceAll(',', '.').trim();
-                final amount = double.tryParse(raw);
-                if (amount == null || amount <= 0) {
-                  setDialogState(() => error = 'Informe um valor válido.');
-                  return;
-                }
-                setDialogState(() {
-                  loading = true;
-                  error = null;
-                });
-                try {
-                  final created = await AppState.instance
-                      .requestWithdrawal(amount,
-                        pixKey: pixController.text.trim(),
-                        pixKeyType: pixType);
-                  if (dialogContext.mounted) {
-                    Navigator.pop(dialogContext, created);
-                  }
-                } catch (e) {
-                  if (dialogContext.mounted) {
-                    setDialogState(() {
-                      loading = false;
-                      error = e.toString().replaceFirst('Exception: ', '');
-                    });
-                  }
-                }
-              },
+          builder: (dialogContext, setDialogState) => CourierWalletLive(
+          builder: (context, wallet) => PopScope(canPop: !loading, child: CourierWithdrawalRequestPanel(
+            availableBalance: double.tryParse(AppState.instance.walletSummary['availableBalance']?.toString() ?? '') ?? 0,
+            summary: Wrap(spacing: 8, runSpacing: 8, children: [
+              Chip(label: Text('Hoje: ${_money(AppState.instance.walletSummary['earningsToday'])}')),
+              Chip(label: Text('Semana: ${_money(AppState.instance.walletSummary['earningsWeek'])}')),
+              Chip(label: Text('Saldo total: ${_money(AppState.instance.walletSummary['totalBalance'])}')),
+            ]),
+            history: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Movimentações', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Consultar entradas e saques'),
+              children: _DriverSectionSheet._ledgerWidgets(
+                AppState.instance.walletLedger.whereType<Map>()
+                  .map((x) => Map<String, dynamic>.from(x)).toList(),
+                withdrawals: AppState.instance.withdrawals.whereType<Map>()
+                  .map((x) => Map<String, dynamic>.from(x)).toList(),
+              ),
             ),
-          ),
+            amountController: controller,
+            pixController: pixController,
+            pixType: pixType,
+            onPixTypeChanged: (value) => setDialogState(() => pixType = value),
+            loading: loading,
+            error: error == null ? null : PrimeMessages.friendly(error!),
+            onCancel: () => Navigator.pop(dialogContext),
+            onSubmit: () async {
+                                  final raw = controller.text
+                                      .replaceAll(',', '.')
+                                      .trim();
+                                  final amount = double.tryParse(raw);
+                                  if (amount == null || amount <= 0) {
+                                    setDialogState(
+                                      () => error = 'Informe um valor válido.',
+                                    );
+                                    return;
+                                  }
+                                  setDialogState(() {
+                                    loading = true;
+                                    error = null;
+                                  });
+                                  try {
+                                    final created = await AppState.instance
+                                        .requestWithdrawal(amount, pixKey: pixController.text.trim(), pixKeyType: pixType, requestId: payoutRequestId);
+                                    if (dialogContext.mounted) {
+                                      Navigator.pop(dialogContext, created);
+                                    }
+                                  } catch (e) {
+                                    if (dialogContext.mounted) {
+                                      setDialogState(() {
+                                        loading = false;
+                                        error = e
+                                            .toString()
+                                            .replaceFirst('Exception: ', '');
+                                      });
+                                    }
+                                  }
+                                },
+          ))),
         ),
       );
       if (!mounted || !context.mounted || receipt == null ||
-          AppState.instance.user?['id'] != accountId || !AppState.instance.isCourier) return;
+          AppState.instance.user?['id'] != accountId || !AppState.instance.isCourier) {
+        return;
+      }
       final status = receipt['status']?.toString() ?? '';
       if (!courierWithdrawalAcknowledged(status)) return;
-      await showDialog<void>(context: context,
-        barrierColor: Colors.black.withValues(alpha: .35),
-        builder: (_) => CourierWithdrawalFeedback(status: status,
-          amount: double.tryParse(receipt['amount']?.toString() ?? '')));
+      returnToWallet = await showDialog<bool>(context: context,
+        barrierColor: Colors.black.withValues(alpha: .20),
+        builder: (_) => CourierWalletLive(builder: (context, wallet) {
+          Map<dynamic, dynamic> current = receipt;
+          for (final row in wallet.withdrawals.whereType<Map>()) {
+            if (row['id'] == receipt['id']) { current = row; break; }
+          }
+          return CourierWithdrawalLiveSheet(withdrawalId: receipt['id']?.toString() ?? '', initialStatus: status, initialAmount: double.tryParse(receipt['amount']?.toString() ?? ''));
+        })) ?? false;
     } finally {
       controller.dispose();
       pixController.dispose();
       _withdrawalDialogOpen = false;
+    }
+    if (returnToWallet && mounted && context.mounted &&
+        AppState.instance.user?['id'] == accountId && AppState.instance.isCourier) {
+      await _requestWithdrawal(context);
     }
   }
 
@@ -572,7 +781,7 @@ class _CourierPageState extends State<CourierPage> {
     if (account == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getStringList('courier-dashboard-read-' + account) ?? [];
+      final saved = prefs.getStringList('courier-dashboard-read-$account') ?? [];
       if (mounted && AppState.instance.user?['id']?.toString() == account) {
         setState(() => _readUpdateIds.addAll(saved));
       }
@@ -585,7 +794,7 @@ class _CourierPageState extends State<CourierPage> {
     final ids = _readUpdateIds.toList().reversed.take(200).toList();
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList('courier-dashboard-read-' + account, ids);
+      await prefs.setStringList('courier-dashboard-read-$account', ids);
     } catch (_) {}
   }
 
@@ -604,8 +813,10 @@ class _CourierPageState extends State<CourierPage> {
     setState(() { _navBusy = true; _navIndex = index; });
     try { await _openDriverSection(context, section); }
     catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: PrimeText(PrimeMessages.friendly(error))));
+      }
     } finally {
       if (mounted) setState(() { _navBusy = false; _navIndex = 0; });
     }
@@ -632,16 +843,20 @@ class _CourierPageState extends State<CourierPage> {
         await AppState.instance.advanceDelivery(current['id'].toString(), next);
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: PrimeText(PrimeMessages.friendly(error))));
+      }
     } finally { if (mounted) setState(() => _advancing = false); }
   }
 
   Future<void> _refreshDashboard() async {
     try { await AppState.instance.refreshCourier(); }
     catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: PrimeText(PrimeMessages.friendly(error))));
+      }
     }
   }
 
@@ -658,7 +873,7 @@ class _CourierPageState extends State<CourierPage> {
       final expiry = DateTime.tryParse(offer['expiresAt']?.toString() ?? '');
       if (expiry == null || !expiry.isAfter(DateTime.now())) continue;
       rows.add(CourierDashboardUpdate(
-        id: 'offer:' + (offer['offerId'] ?? offer['orderId']).toString(),
+        id: 'offer:${offer['offerId'] ?? offer['orderId']}',
         title: 'Nova entrega', detail: _money(offer['courierEarnings'] ?? offer['deliveryFee']),
         icon: AppIcons.bike,
         onTap: () => _showDeliverySheet(context, order: offer, incoming: true)));
@@ -666,7 +881,7 @@ class _CourierPageState extends State<CourierPage> {
     final current = state.courierDelivery;
     if (current != null) {
       rows.add(CourierDashboardUpdate(
-        id: 'delivery:' + current['id'].toString() + ':' + current['status'].toString(),
+        id: 'delivery:${current['id']}:${current['status']}',
         title: 'Entrega em andamento', detail: _statusLabel(current['status']?.toString() ?? ''),
         icon: AppIcons.route, onTap: _dashboardDeliveries));
     }
@@ -676,18 +891,18 @@ class _CourierPageState extends State<CourierPage> {
         if (raw['id'] == null) continue;
         final amount = double.tryParse(raw['amount']?.toString() ?? '') ?? 0;
         rows.add(CourierDashboardUpdate(
-          id: 'wallet:' + raw['id'].toString(),
+          id: 'wallet:${raw['id']}',
           title: amount > 0 ? 'Crédito recebido' : 'Movimentação na carteira',
-          detail: _money(amount) + ' • ' + (raw['description'] ?? 'Carteira').toString(),
+          detail: '${_money(amount)} • ${raw['description'] ?? 'Carteira'}',
           icon: AppIcons.wallet, onTap: () => _dashboardSection(2, 'wallet')));
       }
     }
     for (final raw in state.withdrawals.whereType<Map>().take(4)) {
       if (raw['id'] == null) continue;
       rows.add(CourierDashboardUpdate(
-        id: 'withdrawal:' + raw['id'].toString() + ':' + raw['status'].toString(),
+        id: 'withdrawal:${raw['id']}:${raw['status']}',
         title: 'Saque atualizado',
-        detail: _money(raw['amount']) + ' • ' + _withdrawalStatus(raw['status']?.toString() ?? ''),
+        detail: (raw['courierMessage'] ?? '').toString().trim().isNotEmpty ? raw['courierMessage'].toString() : _money(raw['amount']) + ' ÔÇó ' + _withdrawalStatus(raw['status']?.toString() ?? ''),
         icon: AppIcons.money, onTap: () => _dashboardSection(2, 'withdrawals')));
     }
     return rows;
@@ -702,7 +917,7 @@ class _CourierPageState extends State<CourierPage> {
     await showModalBottomSheet<void>(context: context, isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(builder: (sheetContext, setSheetState) =>
-        AnimatedBuilder(animation: AppState.instance, builder: (_, __) {
+        AnimatedBuilder(animation: AppState.instance, builder: (_, _) {
           final rows = _dashboardUpdates(AppState.instance);
           return CourierUpdatesSheet(rows: rows, readIds: _readUpdateIds,
             onReadAll: () {
@@ -747,8 +962,10 @@ class _CourierPageState extends State<CourierPage> {
       // Reuse the current-device logout; other accounts and sessions are untouched.
       await state.logout();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: PrimeText(PrimeMessages.friendly(error))));
+      }
     } finally {
       _logoutDialogOpen = false;
       if (mounted) setState(() => _signingOut = false);
@@ -758,17 +975,16 @@ class _CourierPageState extends State<CourierPage> {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: AppState.instance,
-    builder: (_, __) {
+    builder: (_, _) {
       final state = AppState.instance;
       if (state.courierRestricted) return const CourierAccountStatus();
-      if (_approvalWelcomeUser != null && _approvalWelcomeUser == state.user?['id']?.toString()) {
-        return CourierReviewSuccess(approved: true, onOnline: () { if (mounted) setState(() => _approvalWelcomeUser = null); });
-      }
       final current = state.courierDelivery == null ? null
         : Map<String, dynamic>.from(state.courierDelivery!);
-      if (current?['cancellation'] is Map &&
-          ['REQUIRED', 'IN_TRANSIT', 'ARRIVED'].contains(current!['cancellation']['returnStatus'])) {
-        return DeliveryReturnPage(order: current);
+      if (current != null && pendingCourierReturn(current)) {
+        return DeliveryReturnPage(key: ValueKey(current['cancellation']['id']),order: current);
+      }
+      if (_approvalWelcomeUser != null && _approvalWelcomeUser == state.user?['id']?.toString()) {
+        return CourierReviewSuccess(approved: true, onOnline: () { if (mounted) setState(() => _approvalWelcomeUser = null); });
       }
       final offers = state.courierOffers.whereType<Map>()
         .map((x) => Map<String, dynamic>.from(x))
@@ -778,9 +994,9 @@ class _CourierPageState extends State<CourierPage> {
       _presentIncomingOfferIfNeeded(context, state);
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark.copyWith(
-          statusBarColor: const Color(0xFFF5F9FA),
-          systemNavigationBarColor: const Color(0xFFF5F9FA), systemNavigationBarIconBrightness: Brightness.dark),
-        child: Scaffold(backgroundColor: const Color(0xFFF5F9FA),
+          statusBarColor: const Color(0xFFF5F8F6),
+          systemNavigationBarColor: const Color(0xFFF5F8F6), systemNavigationBarIconBrightness: Brightness.dark),
+        child: Scaffold(backgroundColor: const Color(0xFFF5F8F6),
           bottomNavigationBar: Center(heightFactor: 1, child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: CourierOperationsNav(index: _navIndex, online: state.courierOnline,
@@ -804,7 +1020,7 @@ class _CourierPageState extends State<CourierPage> {
                 onNotifications: _openUpdates,
                 onLogout: _signingOut || _navBusy || _advancing || _offerActionBusy ? null : _confirmLogout,
                 onRoute: _dashboardDeliveries,
-                onChanged: current == null && !_offerActionBusy && !_signingOut ? state.setCourierOnline : null),
+                onChanged: current == null && !_offerActionBusy && !_signingOut ? _setCourierOnlineWithReferralPromo : null),
               notice: state.courierHighDemand ? CourierDemandNotice(
                 online: state.courierOnline, bonusAmount: state.courierDemandBonus, compact: true) : null,
               waitingBuilder: (available, onlineTime) => CourierWaitingPanel(
@@ -929,7 +1145,7 @@ class _OfferCard extends StatelessWidget {
                     ),
                     child: const Icon(
                       AppIcons.bolt_rounded,
-                      color: Color(0xFFA26A14),
+                      color: Color(0xFF8C600C),
                       size: 23,
                     ),
                   ),
@@ -941,7 +1157,7 @@ class _OfferCard extends StatelessWidget {
                         PrimeText(
                           'NOVA OFERTA',
                           style: TextStyle(
-                            color: Color(0xFFA26A14),
+                            color: Color(0xFF8C600C),
                             fontSize: AppFontSize.caption,
                             fontWeight: AppFontWeight.display,
                             letterSpacing: 1.1,
@@ -982,7 +1198,7 @@ class _OfferCard extends StatelessWidget {
                       icon: AppIcons.route_rounded,
                       text: distance == null
                           ? 'Rota calculando'
-                          : distance.toStringAsFixed(1) + ' km',
+                          : '${distance.toStringAsFixed(1)} km',
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -991,7 +1207,7 @@ class _OfferCard extends StatelessWidget {
                       icon: AppIcons.schedule_rounded,
                       text: duration == null
                           ? 'Tempo estimado —'
-                          : duration.toString() + ' min',
+                          : '$duration min',
                     ),
                   ),
                 ],
@@ -1112,7 +1328,7 @@ class _OfferCountdownState extends State<_OfferCountdown> {
         urgent ? AppColors.coral100 : AppColors.ocean50;
 
     return Semantics(
-      label: translateLabel( 'Tempo restante da oferta: ' + seconds.toString() + ' segundos'),
+      label: translateLabel( 'Tempo restante da oferta: $seconds segundos'),
       child: SizedBox(
         width: 50,
         height: 50,
@@ -1137,7 +1353,7 @@ class _OfferCountdownState extends State<_OfferCountdown> {
               ),
             ),
             PrimeText(
-              seconds.toString() + 's',
+              '${seconds}s',
               style: TextStyle(
                 color: foreground,
                 fontSize: AppFontSize.caption,
@@ -1434,11 +1650,10 @@ class _DeliveryDetailsSheet extends StatelessWidget {
                                         )?.toStringAsFixed(1) ==
                                         null
                                     ? 'Distância —'
-                                    : double.parse(
+                                    : '${double.parse(
                                               order['routeDistanceKm']
                                                   .toString(),
-                                            ).toStringAsFixed(1) +
-                                        ' km',
+                                            ).toStringAsFixed(1)} km',
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -1447,8 +1662,7 @@ class _DeliveryDetailsSheet extends StatelessWidget {
                             icon: AppIcons.schedule_rounded,
                             text: order['routeDurationMinutes'] == null
                                 ? 'Percurso —'
-                                : order['routeDurationMinutes'].toString() +
-                                    ' min',
+                                : '${order['routeDurationMinutes']} min',
                           ),
                         ),
                       ],
@@ -1456,8 +1670,7 @@ class _DeliveryDetailsSheet extends StatelessWidget {
                     const SizedBox(height: 10),
                     _CompactMetric(
                       icon: AppIcons.shopping_bag_rounded,
-                      text: (order['itemCount'] ?? 0).toString() +
-                          ' item(ns) no pedido',
+                      text: '${order['itemCount'] ?? 0} item(ns) no pedido',
                     ),
                     const SizedBox(height: 12),
                     const _PrivacyOfferNotice(),
@@ -1487,9 +1700,7 @@ class _DeliveryDetailsSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           PrimeText(
-                            (address['street'] ?? '').toString() +
-                                ', ' +
-                                (address['number'] ?? '').toString(),
+                            '${address['street'] ?? ''}, ${address['number'] ?? ''}',
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: AppFontWeight.display,
@@ -1497,11 +1708,7 @@ class _DeliveryDetailsSheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           PrimeText(
-                            (address['neighborhood'] ?? '').toString() +
-                                ' • ' +
-                                (address['city'] ?? '').toString() +
-                                ' - ' +
-                                (address['state'] ?? '').toString(),
+                            '${address['neighborhood'] ?? ''} • ${address['city'] ?? ''} - ${address['state'] ?? ''}',
                             style: const TextStyle(
                               color: AppColors.muted,
                               fontSize: AppFontSize.caption,
@@ -1554,8 +1761,7 @@ class _DeliveryDetailsSheet extends StatelessWidget {
                                             BorderRadius.circular(11),
                                       ),
                                       child: PrimeText(
-                                        (item['quantity'] ?? 0).toString() +
-                                            'x',
+                                        '${item['quantity'] ?? 0}x',
                                         style: const TextStyle(
                                           color: AppColors.oceanDeep,
                                           fontSize: AppFontSize.caption,
@@ -1727,7 +1933,7 @@ class _PinNotice extends StatelessWidget {
           children: [
             Icon(
               AppIcons.pin_rounded,
-              color: Color(0xFF9A6818),
+              color: Color(0xFF8C600C),
               size: 21,
             ),
             SizedBox(width: 10),
@@ -1735,7 +1941,7 @@ class _PinNotice extends StatelessWidget {
               child: PrimeText(
                 'Na porta, peça ao cliente o PIN de 4 dígitos. Sem o código correto o pedido não pode ser finalizado.',
                 style: TextStyle(
-                  color: Color(0xFF846A3C),
+                  color: Color(0xFF8C600C),
                   fontSize: AppFontSize.caption,
                   height: 1.4,
                   fontWeight: AppFontWeight.strong,
@@ -1769,7 +1975,7 @@ class _SheetHero extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF112C27), Color(0xFF08675C)],
+          colors: [Color(0xFF062F36), Color(0xFF006B73)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -1794,7 +2000,7 @@ class _SheetHero extends StatelessWidget {
                 )
               else
                 PrimeText(
-                  '#' + printOrderNumber(order),
+                  '#${printOrderNumber(order)}',
                   style: const TextStyle(
                     color: Colors.white60,
                     fontSize: AppFontSize.caption,
@@ -1834,7 +2040,7 @@ class _SheetHero extends StatelessWidget {
             children: [
               const Icon(
                 AppIcons.payments_rounded,
-                color: Color(0xFF93F2D9),
+                color: Color(0xFFC7E6DA),
                 size: 18,
               ),
               const SizedBox(width: 7),
@@ -1859,7 +2065,7 @@ class _SheetHero extends StatelessWidget {
           ),
           if(incoming && (double.tryParse((order['demandBonus']??0).toString())??0)>0) ...[
             const SizedBox(height:10),
-            PrimeText('Inclui ${_money(order['demandBonus'])} de bônus garantido nesta oferta.',style:const TextStyle(color:Color(0xFF93F2D9),fontSize:12,fontWeight:FontWeight.w700)),
+            PrimeText('Inclui ${_money(order['demandBonus'])} de bônus garantido nesta oferta.',style:const TextStyle(color:Color(0xFFC7E6DA),fontSize:12,fontWeight:FontWeight.w700)),
           ],
         ],
       ),
@@ -2198,6 +2404,7 @@ class _DriverMenuSheet extends StatelessWidget {
       ('deliveries', 'Entregas', AppIcons.delivery_dining_rounded),
       ('earnings', 'Ganhos', AppIcons.trending_up_rounded),
       ('wallet', 'Carteira', AppIcons.account_balance_wallet_rounded),
+      ('referrals', 'Indique & Ganhe', Icons.card_giftcard_rounded),
       ('withdrawals', 'Saques', AppIcons.payments_rounded),
       ('history', 'Histórico', AppIcons.history_rounded),
       ('profile', 'Perfil', AppIcons.person_rounded),
@@ -2264,7 +2471,7 @@ class _DriverMenuSheet extends StatelessWidget {
             Expanded(
               child: ListView.separated(
                 itemCount: items.length,
-                separatorBuilder: (_, __) =>
+                separatorBuilder: (_, _) =>
                     const Divider(height: 1, color: AppColors.stroke),
                 itemBuilder: (_, index) {
                   final item = items[index];
@@ -2314,11 +2521,13 @@ class _DriverSectionSheet extends StatelessWidget {
     required this.onOpenDelivery,
     this.onMenu,
     this.onLogout,
+    this.onAvailabilityChanged,
   });
 
   final String section;
   final VoidCallback? onMenu, onLogout;
   final VoidCallback onWithdraw;
+  final ValueChanged<bool>? onAvailabilityChanged;
   final ValueChanged<Map<String, dynamic>> onOpenDelivery;
 
   String get title => switch (section) {
@@ -2348,7 +2557,7 @@ class _DriverSectionSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: AppState.instance,
-        builder: (_, __) {
+        builder: (_, _) {
           final state = AppState.instance;
           return Container(
             constraints: BoxConstraints(
@@ -2425,7 +2634,7 @@ class _DriverSectionSheet extends StatelessWidget {
         _FinanceHero(
           eyebrow: 'GANHOS DE HOJE',
           value: _money(summary['earningsToday']),
-          subtitle: 'Semana: ' + _money(summary['earningsWeek']),
+          subtitle: 'Semana: ${_money(summary['earningsWeek'])}',
           icon: AppIcons.trending_up_rounded,
         ),
         const SizedBox(height: 16),
@@ -2441,7 +2650,7 @@ class _DriverSectionSheet extends StatelessWidget {
         _FinanceHero(
           eyebrow: 'SALDO DISPONÍVEL',
           value: _money(summary['availableBalance']),
-          subtitle: 'Saldo total: ' + _money(summary['totalBalance']),
+          subtitle: 'Saldo total: ${_money(summary['totalBalance'])}',
           icon: AppIcons.account_balance_wallet_rounded,
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -2470,7 +2679,10 @@ class _DriverSectionSheet extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        ..._ledgerWidgets(ledger),
+        ..._ledgerWidgets(ledger, withdrawals: state.withdrawals
+            .whereType<Map>()
+            .map((x) => Map<String, dynamic>.from(x))
+            .toList()),
       ];
     }
 
@@ -2482,8 +2694,7 @@ class _DriverSectionSheet extends StatelessWidget {
         _FinanceHero(
           eyebrow: 'DISPONÍVEL PARA SAQUE',
           value: _money(summary['availableBalance']),
-          subtitle: 'Em processamento: ' +
-              _money(summary['pendingWithdrawals']),
+          subtitle: 'Em processamento: ${_money(summary['pendingWithdrawals'])}',
           icon: AppIcons.payments_rounded,
         ),
         const SizedBox(height: 11),
@@ -2576,7 +2787,7 @@ class _DriverSectionSheet extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             value: state.courierOnline,
             onChanged: state.courierDelivery == null
-                ? state.setCourierOnline
+                ? (onAvailabilityChanged ?? state.setCourierOnline)
                 : null,
             title: const PrimeText(
               'Receber novas ofertas',
@@ -2652,7 +2863,9 @@ class _DriverSectionSheet extends StatelessWidget {
     ];
   }
 
-  List<Widget> _ledgerWidgets(List<Map<String, dynamic>> rows) {
+  static List<Widget> _ledgerWidgets(List<Map<String, dynamic>> rows, {
+    List<Map<String, dynamic>> withdrawals = const [],
+  }) {
     if (rows.isEmpty) {
       return const [
         _DriverEmpty(
@@ -2663,7 +2876,15 @@ class _DriverSectionSheet extends StatelessWidget {
         ),
       ];
     }
-    return rows.take(80).map((x) => _LedgerRow(entry: x)).toList();
+    final byId = <String, Map<String, dynamic>>{
+      for (final withdrawal in withdrawals)
+        if (withdrawal['id'] != null) withdrawal['id'].toString(): withdrawal,
+    };
+    return rows.take(80).map((entry) {
+      final metadata = entry['metadata'];
+      final id = metadata is Map ? metadata['withdrawalId']?.toString() : null;
+      return _LedgerRow(entry: entry, withdrawal: id == null ? null : byId[id]);
+    }).toList();
   }
 
   List<Widget> _historyWidgets(List<Map<String, dynamic>> rows) {
@@ -2698,13 +2919,28 @@ class _FinanceHero extends StatelessWidget {
 }
 
 class _LedgerRow extends StatelessWidget {
-  const _LedgerRow({required this.entry});
+  const _LedgerRow({required this.entry, this.withdrawal});
   final Map<String, dynamic> entry;
+  final Map<String, dynamic>? withdrawal;
+  @override
+  Widget build(BuildContext context) => CourierWalletMovement(entry: entry, withdrawal: withdrawal);
+}
+
+class _WithdrawalRow extends StatelessWidget {
+  const _WithdrawalRow({required this.row});
+  final Map<String, dynamic> row;
 
   @override
   Widget build(BuildContext context) {
-    final amount = double.tryParse(entry['amount']?.toString() ?? '0') ?? 0;
-    final positive = amount >= 0;
+    final rawPayout = row['asaasPayout'];
+    final payout = rawPayout is Map ? Map<String, dynamic>.from(rawPayout) : null;
+    final providerLabel = _asaasStatusLabel(payout);
+    final status = (row['status'] ?? '').toString();
+    final statusColor = status == 'PAID'
+        ? AppColors.oceanDeep
+        : status == 'REJECTED' || status == 'CANCELED'
+            ? AppColors.warning
+            : AppColors.muted;
     return Container(
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.all(14),
@@ -2716,10 +2952,8 @@ class _LedgerRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            positive ? AppIcons.south_west_rounded : AppIcons.north_east_rounded,
-            color: positive
-                ? AppColors.oceanDeep
-                : AppColors.warning,
+            AppIcons.payments_rounded,
+            color: status == 'PAID' ? AppColors.oceanDeep : AppColors.warning,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -2727,30 +2961,59 @@ class _LedgerRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 PrimeText(
-                  (entry['description'] ?? 'Movimentação').toString(),
+                  _money(row['amount']),
                   style: const TextStyle(
-                    fontSize: AppFontSize.caption,
+                    fontSize: 11.5,
                     fontWeight: AppFontWeight.display,
                   ),
                 ),
                 const SizedBox(height: 2),
                 PrimeText(
-                  _date(entry['createdAt']),
+                  _date(row['requestedAt']),
                   style: const TextStyle(
                     color: AppColors.muted,
                     fontSize: AppFontSize.caption,
-                    fontWeight: AppFontWeight.medium,
                   ),
                 ),
-              ],
+                if (providerLabel.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  PrimeText(
+                    providerLabel,
+                    style: TextStyle(
+                      color: providerLabel.contains('Bloqueado')
+                          ? AppColors.warning
+                          : AppColors.muted,
+                      fontSize: AppFontSize.caption,
+                      fontWeight: AppFontWeight.medium,
+                    ),
+                  ),
+                ],
+              
+                  if ((row['courierMessage'] ?? '').toString().trim().isNotEmpty) ...[
+                    const SizedBox(height: 9),
+                    PrimeText(
+                      row['courierMessage'].toString(),
+                      style: const TextStyle(color: AppColors.oceanDeep, fontSize: 12, height: 1.5),
+                    ),
+                  ],
+
+                  const SizedBox(height: 8),
+                  Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                    onPressed: () => showDialog<void>(context: context,
+                      builder: (_) => CourierWithdrawalLiveSheet(
+                        withdrawalId: row['id']?.toString() ?? '',
+                        initialStatus: row['status']?.toString() ?? 'PENDING',
+                        initialAmount: double.tryParse(row['amount']?.toString() ?? ''))),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                    label: const Text('Acompanhar em tempo real'),
+                  )),
+],
             ),
           ),
           PrimeText(
-            (positive ? '+ ' : '- ') + _money(amount.abs()),
+            _withdrawalStatus(status),
             style: TextStyle(
-              color: positive
-                  ? AppColors.oceanDeep
-                  : AppColors.warning,
+              color: statusColor,
               fontSize: AppFontSize.caption,
               fontWeight: AppFontWeight.display,
             ),
@@ -2759,61 +3022,6 @@ class _LedgerRow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _WithdrawalRow extends StatelessWidget {
-  const _WithdrawalRow({required this.row});
-  final Map<String, dynamic> row;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 9),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.stroke),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              AppIcons.payments_rounded,
-              color: AppColors.oceanDeep,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  PrimeText(
-                    _money(row['amount']),
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: AppFontWeight.display,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  PrimeText(
-                    _date(row['requestedAt']),
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: AppFontSize.caption,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          PrimeText(
-            _withdrawalStatus((row['status'] ?? '').toString()),
-            style: const TextStyle(
-              color: AppColors.oceanDeep,
-              fontSize: AppFontSize.caption,
-              fontWeight: AppFontWeight.display,
-            ),
-          ),
-        ],
-      ),
-    );
 }
 
 class _HistoryRow extends StatelessWidget {
@@ -2845,7 +3053,7 @@ class _HistoryRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   PrimeText(
-                    'Entrega #' + printOrderNumber(order),
+                    'Entrega #${printOrderNumber(order)}',
                     style: const TextStyle(
                       fontSize: AppFontSize.caption,
                       fontWeight: AppFontWeight.display,
@@ -2955,22 +3163,48 @@ String _date(dynamic value) {
   final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
   if (date == null) return '—';
   String two(int n) => n.toString().padLeft(2, '0');
-  return two(date.day) +
-      '/' +
-      two(date.month) +
-      '/' +
-      date.year.toString() +
-      ' • ' +
-      two(date.hour) +
-      ':' +
-      two(date.minute);
+  return '${two(date.day)}/${two(date.month)}/${date.year} • ${two(date.hour)}:${two(date.minute)}';
+}
+
+String _withdrawalLedgerLabel(String value) => switch (value) {
+      'PENDING' => 'Saque solicitado',
+      'PROCESSING' => 'Saque em processamento',
+      'PAID' => 'Pix concluído',
+      'REJECTED' => 'Saque não concluído · valor devolvido',
+      'CANCELED' => 'Saque cancelado · valor devolvido',
+      _ => 'Movimentação de saque',
+    };
+
+String _asaasStatusLabel(Map<String, dynamic>? payout) {
+  if (payout == null) return '';
+  final provider = (payout['providerStatus'] ?? '').toString().toUpperCase();
+  final state = (payout['state'] ?? '').toString().toUpperCase();
+  final label = provider.isEmpty
+      ? switch (state) {
+          'QUEUED' => 'Asaas · aguardando envio',
+          'SENDING' => 'Asaas · enviando solicitação',
+          'UNKNOWN' => 'Asaas · envio sem confirmação',
+          _ => 'Asaas · aguardando confirmação',
+        }
+      : switch (provider) {
+          'PENDING' => 'Asaas · aguardando processamento',
+          'BANK_PROCESSING' || 'IN_BANK_PROCESSING' => 'Asaas · processamento bancário',
+          'BLOCKED' => 'Asaas · bloqueado, verifique a autorização',
+          'DONE' => 'Asaas · Pix concluído',
+          'FAILED' => 'Asaas · transferência recusada',
+          'CANCELLED' => 'Asaas · transferência cancelada',
+          _ => 'Asaas · $provider',
+        };
+  final lastError = (payout['lastError'] ?? '').toString();
+  return lastError.isEmpty ? label : '$label · $lastError';
 }
 
 String _withdrawalStatus(String value) => switch (value) {
-      'PENDING' => 'PENDENTE',
-      'PROCESSING' => 'EM PROCESSAMENTO',
-      'PAID' => 'PAGO',
-      'REJECTED' => 'REJEITADO',
+      'PENDING' => 'SOLICITADO',
+      'PROCESSING' => 'APROVADO - PIX PENDENTE',
+      'PAID' => 'PIX CONCLUÍDO',
+      'REJECTED' => 'NÃO CONCLUÍDO',
+      'CANCELED' => 'CANCELADO',
       _ => value,
     };
 

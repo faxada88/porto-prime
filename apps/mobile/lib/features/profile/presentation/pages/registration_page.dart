@@ -1,3 +1,5 @@
+import '../../../referrals/referral_links.dart';
+import '../../../referrals/referral_registration.dart';
 import '../../../../core/localization/prime_localization.dart';
 import '../../../../core/phone/international_phone.dart';
 import '../../../../core/widgets/international_phone_field.dart';
@@ -12,6 +14,8 @@ import '../../../../core/state/app_state.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/motorcycle_catalog.dart';
+import 'courier_preflight_page.dart';
+import 'courier_certificate_attachment.dart';
 
 class RegistrationPage extends StatefulWidget {
   const RegistrationPage({super.key, required this.role});
@@ -19,6 +23,8 @@ class RegistrationPage extends StatefulWidget {
   @override State<RegistrationPage> createState()=>_RegistrationPageState();
 }
 class _RegistrationPageState extends State<RegistrationPage> {
+  bool courierPreflightComplete = false;
+  CourierCertificateSelection? criminalRecordCertificate;
   final forms=List.generate(6, (_)=>GlobalKey<FormState>()); int step=0; bool accepted=false,obscure=true;
   final Map<String,String?> remoteError={};
   final Map<String,bool> checking={};
@@ -33,7 +39,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
   GlobalKey<FormState> get form=>forms[step];
   final Map<String,TextEditingController> c={};
   TextEditingController ctl(String k)=>c.putIfAbsent(k,()=>TextEditingController());
-  @override void initState(){super.initState();if(widget.role=='PARTNER')ctl('documentType').text='CPF';}
+  @override void initState(){super.initState();if(widget.role=='PARTNER')ctl('documentType').text='CPF';if(courier){ReferralLinks.latest.addListener(_receiveReferralLink);ReferralLinks.draft().then((code){if(mounted&&ctl('referralCode').text.isEmpty)ctl('referralCode').text=code;});}}
+  void _receiveReferralLink(){if(mounted&&courier&&ctl('referralCode').text.isEmpty&&ReferralLinks.latest.value.isNotEmpty)ctl('referralCode').text=ReferralLinks.latest.value;}
   bool get customer=>widget.role=='CUSTOMER'; bool get courier=>widget.role=='COURIER';
   String get title=>customer?'Cliente':courier?'Motoboy':'Parceiro';
   List<List<_F>> get groups=>courier ? courierGroups : commonGroups;
@@ -53,6 +60,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
   ];
   @override
   void dispose() {
+    ReferralLinks.latest.removeListener(_receiveReferralLink);
     for (final timer in remoteDebounce.values) {
       timer.cancel();
     }
@@ -63,11 +71,17 @@ class _RegistrationPageState extends State<RegistrationPage> {
   }
   @override
   Widget build(BuildContext context) {
+    if (courier && !courierPreflightComplete) {
+      return CourierPreflightPage(
+        onClose: () => Navigator.pop(context),
+        onReady: () => setState(() => courierPreflightComplete = true),
+      );
+    }
     final total = groups.length;
     final accent = customer
         ? AppColors.ocean
         : courier
-            ? const Color(0xFFB77818)
+            ? const Color(0xFFB97519)
             : AppColors.violet600;
     final soft = customer
         ? AppColors.mint
@@ -178,7 +192,13 @@ class _RegistrationPageState extends State<RegistrationPage> {
                           child: Column(
                             children: [
                               if(customer&&groups[step].any((f)=>f.key=='cep'))RegistrationPlaceSearch(onSelected:_selectRegistrationPlace),
+                              if (courier && step == 3)
+                                CourierCertificateAttachment(
+                                  value: criminalRecordCertificate,
+                                  onChanged: (value) => setState(() => criminalRecordCertificate = value),
+                                ),
                               ...groups[step].map(field),
+                              if(courier && step==0) ReferralRegistration(controller:ctl('referralCode')),
                               if (courier && step == 0) _cpfVerificationStatus(),
                               if(courier && step==0 && _cpfApproved) ...[CourierPhotoCard(initialPhoto:profilePhoto,onSelected:(photo){if(mounted&&_cpfApproved)setState(()=>profilePhoto=photo);}),const SizedBox(height:16)],
                               if (courier &&
@@ -341,7 +361,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
       Container(
         width:double.infinity,padding:const EdgeInsets.all(18),margin:const EdgeInsets.only(bottom:14),
         decoration:BoxDecoration(
-          gradient:const LinearGradient(colors:[AppColors.mint,Color(0xFFF4FBF8)]),
+          gradient:const LinearGradient(colors:[AppColors.mint,Color(0xFFF5F8F6)]),
           borderRadius:BorderRadius.circular(AppRadius.lg),border:Border.all(color:AppColors.mintStrong),
         ),
         child:const Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -390,7 +410,8 @@ class _RegistrationPageState extends State<RegistrationPage> {
     ]);
   }
   Widget field(_F f) {
-    if (f.key == 'phone') return Padding(padding: const EdgeInsets.only(bottom: 13), child: InternationalPhoneField(
+    if (f.key == 'phone') {
+      return Padding(padding: const EdgeInsets.only(bottom: 13), child: InternationalPhoneField(
       controller: ctl('phone'), countryCode: phoneCountry,
       checking: checking['phone'] == true, available: remoteError['phone'] == '',
       onCountryChanged: (code) { setState(() => phoneCountry = code); _queueRemoteCheck('phone', ctl('phone').text); },
@@ -402,11 +423,12 @@ class _RegistrationPageState extends State<RegistrationPage> {
         return remote != null && remote.isNotEmpty ? remote : null;
       })!,
     ));
+    }
     if ((!customer&&!courier&&const ['documentType','businessType','pixKeyType'].contains(f.key)) || courier && const ['cnhCategory','vehicleType','vehicleBrand','vehicleModel','state','pixKeyType'].contains(f.key)) return choiceField(f);
     final accent = customer
         ? AppColors.ocean
         : courier
-            ? const Color(0xFFB77818)
+            ? const Color(0xFFB97519)
             : AppColors.violet600;
     final soft = customer
         ? AppColors.mint
@@ -506,7 +528,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
     final accent = customer
         ? AppColors.ocean
         : courier
-            ? const Color(0xFFB77818)
+            ? const Color(0xFFB97519)
             : AppColors.violet600;
     final soft = customer
         ? AppColors.mint
@@ -756,6 +778,13 @@ class _RegistrationPageState extends State<RegistrationPage> {
             await AppState.instance.checkAvailability(field, trimmed);
         if (!mounted || validationTicket[key] != ticket) return;
 
+        final accountType = switch (result['existingRole']) {
+          'CUSTOMER' => 'Cliente',
+          'COURIER' => 'Motoboy',
+          'PARTNER' => 'Parceiro',
+          'ADMIN' => 'Administrador',
+          _ => 'usuário',
+        };
         final message = result['valid'] != true
             ? ((field == 'cpf' || field == 'partnerCpf')
                 ? 'CPF inválido'
@@ -771,7 +800,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     : field == 'cnpj'
                         ? 'Este CNPJ já possui cadastro'
                         : field == 'email'
-                            ? 'Este e-mail já está cadastrado'
+                            ? 'Este e-mail já está cadastrado como $accountType'
                             : 'Este telefone já está cadastrado');
 
         setState(() {
@@ -832,6 +861,14 @@ class _RegistrationPageState extends State<RegistrationPage> {
   }
 
   Future<void> next() async {
+    if (courier && step == 3 && criminalRecordCertificate == null) {
+      await _showInfo(
+        'Anexe sua certidÃ£o',
+        'Selecione a certidÃ£o de antecedentes criminais em PDF antes de continuar.',
+        AppIcons.shield_outlined,
+      );
+      return;
+    }
     if(courier&&!_cpfApproved){
       await _showInfo('Valide seus dados',checking['cpfLookup']==true
         ?'Aguarde a validação dos seus dados.'
@@ -847,6 +884,10 @@ class _RegistrationPageState extends State<RegistrationPage> {
       await _showInfo('Confira o CEP','Informe um CEP válido de Porto Seguro e aguarde a validação.',AppIcons.mapPin);return;
     }
     if(checking.values.any((v)=>v)){await _showInfo('Verificando dados','Aguarde a conclusão das validações antes de continuar.',AppIcons.hourglass_top_rounded);return;}
+    if (remoteError['email']?.isNotEmpty == true) {
+      await _showRegistrationError(remoteError['email']!);
+      return;
+    }
     if(remoteError.values.any((v)=>v?.isNotEmpty ?? false))return;
     if(courier&&step==3&&(ctl('vehicleType').text.isEmpty||ctl('vehicleBrand').text.isEmpty||ctl('vehicleModel').text.isEmpty)){await _showInfo('Complete o veículo','Selecione tipo, marca e modelo antes de continuar.',AppIcons.two_wheeler_rounded);return;}
     if (step < groups.length - 1) {
@@ -872,6 +913,11 @@ class _RegistrationPageState extends State<RegistrationPage> {
       'phone': phone,
       'phoneCountry': phoneCountry,
     };
+    if (courier) {
+      data['criminalRecordUploadToken'] = criminalRecordCertificate?.uploadToken;
+      data['criminalRecordFileName'] = criminalRecordCertificate?.fileName;
+      data['criminalRecordFileSize'] = criminalRecordCertificate?.size;
+    }
 
     try {
       await AppState.instance.register(
@@ -885,6 +931,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
             !customer && !courier ? data['businessName'] : null,
         profileData: {...data, if (courier) 'cpfSituation': cpfSituation, if(courier) 'profilePhoto':profilePhoto}..remove('password')..remove('confirmPassword'),
       );
+      if(courier) await ReferralLinks.clear();
       if (!mounted) return;
 
       if (customer) {
@@ -1000,16 +1047,27 @@ class _RegistrationPageState extends State<RegistrationPage> {
     final duplicate = lower.contains('cadastrad') ||
         lower.contains('unique') ||
         lower.contains('duplic');
+    final existingRole = lower.contains('como cliente')
+        ? 'Cliente'
+        : lower.contains('como motoboy')
+            ? 'Motoboy'
+            : lower.contains('como parceiro')
+                ? 'Parceiro'
+                : lower.contains('como administrador')
+                    ? 'Administrador'
+                    : null;
 
     final dialogTitle = phone && duplicate
         ? 'Telefone já cadastrado'
         : email && duplicate
-            ? 'E-mail já cadastrado'
+            ? existingRole == null
+                ? 'Este e-mail já tem uma conta'
+                : 'Você já tem uma conta como $existingRole'
             : 'Não foi possível criar sua conta';
     final message = phone && duplicate
         ? 'Este número já está vinculado a uma conta Porto Prime. Use outro celular ou entre com a conta existente.'
         : email && duplicate
-            ? 'Este e-mail já está vinculado a uma conta Porto Prime. Use outro endereço ou entre com a conta existente.'
+            ? 'Este e-mail já está vinculado ${existingRole == null ? 'a uma conta Porto Prime' : 'ao perfil $existingRole'}. Para criar outro cadastro, use um e-mail diferente. Você também pode entrar na sua conta existente.'
             : raw;
 
     await showDialog<void>(
@@ -1021,9 +1079,20 @@ class _RegistrationPageState extends State<RegistrationPage> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            boxShadow: AppShadows.elevated,
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFFFFFF), Color(0xFFF5FAF8)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            border: Border.all(color: const Color(0xFFE5ECE9)),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: .16),
+                blurRadius: 38,
+                offset: const Offset(0, 18),
+              ),
+            ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1041,7 +1110,18 @@ class _RegistrationPageState extends State<RegistrationPage> {
                   size: 31,
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
+              const PrimeText(
+                'SEGURANÇA DA SUA CONTA',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10,
+                  letterSpacing: 1.6,
+                  color: Color(0xFF47746C),
+                  fontWeight: AppFontWeight.display,
+                ),
+              ),
+              const SizedBox(height: 10),
               PrimeText(
                 dialogTitle,
                 textAlign: TextAlign.center,
@@ -1057,7 +1137,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 message,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 13,
                   height: 1.5,
                   color: AppColors.muted,
                   fontWeight: AppFontWeight.medium,
@@ -1071,9 +1151,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                   ),
-                  child: const PrimeText(
-                    'Corrigir meus dados',
-                    style: TextStyle(fontWeight: AppFontWeight.display),
+                  child: PrimeText(
+                    email && duplicate ? 'Usar outro e-mail' : 'Corrigir meus dados',
+                    style: const TextStyle(fontWeight: AppFontWeight.display),
                   ),
                 ),
               ),

@@ -9,8 +9,8 @@ import '../theme/app_theme.dart';
 abstract final class ReferenceHomeTokens {
  static const green=AppColors.ocean800;
  static const gold=AppColors.ocean100;
- static const canvas=Color(0xFFF6F9FA);
- static const shadow=[BoxShadow(color:Color(0x05003B3E),blurRadius:22,offset:Offset(0,7))];
+ static const canvas=Color(0xFFF5F8F6);
+ static const shadow=[BoxShadow(color:Color(0x0500434D),blurRadius:22,offset:Offset(0,7))];
  static const heroAsset='assets/reference_home/coast-banner.webp';
  static const categoryAsset='assets/reference_home/category-atlas.webp';
 }
@@ -27,23 +27,23 @@ class ReferenceHomeHeader extends StatelessWidget {
    InkWell(onTap: onAddress, borderRadius: BorderRadius.circular(10),
     child: Padding(padding: const EdgeInsets.only(bottom: 8),
      child: PrimeText(greeting ?? 'Olá! Onde vamos entregar?', style: const TextStyle(
-      fontSize: 12, height: 1.25, fontWeight: FontWeight.w600, color: Color(0xFF52616D))))),
+      fontSize: 12, height: 1.25, fontWeight: FontWeight.w600, color: Color(0xFF006B73))))),
    Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
     Expanded(child: InkWell(onTap: onAddress, borderRadius: BorderRadius.circular(12),
      child: Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
-      const Icon(Icons.location_on_rounded, color: Color(0xFF00474D), size: 20),
+      const Icon(Icons.location_on_rounded, color: Color(0xFF00434D), size: 20),
       const SizedBox(width: 5),
       Flexible(child: PrimeText(address, maxLines: 2, overflow: TextOverflow.ellipsis,
-       style: const TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.w800, color: Color(0xFF0C2330)))),
+       style: const TextStyle(fontSize: 14, height: 1.25, fontWeight: FontWeight.w800, color: Color(0xFF062F36)))),
       const SizedBox(width: 2),
-      const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF0C2330)),
+      const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF062F36)),
      ])))),
     const SizedBox(width: 8),
     Semantics(button: true, label: translateLabel('Abrir notificações'),
      child: Material(color: Colors.white, borderRadius: BorderRadius.circular(15),
       child: InkWell(onTap: onProfile, borderRadius: BorderRadius.circular(15),
        child: SizedBox(width: 44, height: 48, child: Stack(alignment: Alignment.center, children: [
-        const Icon(Icons.notifications_rounded, color: Color(0xFF00525B), size: 24),
+        const Icon(Icons.notifications_rounded, color: Color(0xFF005563), size: 24),
         if (notificationCount > 0) Positioned(right: 8, top: 8, child: Container(width: 9, height: 9,
          decoration: BoxDecoration(color: const Color(0xFFEF233C), shape: BoxShape.circle,
           border: Border.all(color: Colors.white, width: 1.5)))),
@@ -53,21 +53,21 @@ class ReferenceHomeHeader extends StatelessWidget {
    ]),
    if (region.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 25, top: 4),
     child: PrimeText(region, maxLines: 1, overflow: TextOverflow.ellipsis,
-     style: const TextStyle(fontSize: 11, height: 1.3, color: Color(0xFF52616D)))),
+     style: const TextStyle(fontSize: 11, height: 1.3, color: Color(0xFF006B73)))),
   ]);
 }
 class ReferenceHomeSearch extends StatelessWidget {
  const ReferenceHomeSearch({super.key, required this.onTap});
  final VoidCallback onTap;
- @override Widget build(BuildContext context) => Material(color: const Color(0xFFF7F4EE),
+ @override Widget build(BuildContext context) => Material(color: const Color(0xFFF5F8F6),
   borderRadius: BorderRadius.circular(18), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18),
    child: Container(padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 15),
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFDDDCD7))),
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFC9D7D0))),
     child: Row(children: [
-     const Icon(AppIcons.search, size: 24, color: Color(0xFF0C2330)),
+     const Icon(AppIcons.search, size: 24, color: Color(0xFF062F36)),
      const SizedBox(width: 13),
-     const Expanded(child: PrimeText('O que você quer pedir hoje?', style: TextStyle(fontSize: 13, color: Color(0xFF6B7780)))),
-     const SizedBox(width: 10), const Icon(AppIcons.filter, size: 19, color: Color(0xFF0C2330)),
+     const Expanded(child: PrimeText('O que você quer pedir hoje?', style: TextStyle(fontSize: 13, color: Color(0xFF16858B)))),
+     const SizedBox(width: 10), const Icon(AppIcons.filter, size: 19, color: Color(0xFF062F36)),
     ]))));
 }
 class ReferenceCoastHero extends StatelessWidget {
@@ -96,10 +96,10 @@ class ReferenceCategoryTile extends StatelessWidget {
        fallback: Icon(visual.icon, size: 35, color: visual.foreground)))),
      const SizedBox(height: 3),
      Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      decoration: BoxDecoration(color: selected ? const Color(0xFFFFEBC3) : Colors.transparent,
+      decoration: BoxDecoration(color: selected ? const Color(0xFFFCECC4) : Colors.transparent,
        borderRadius: BorderRadius.circular(12)),
       child: PrimeText(name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-       style: const TextStyle(fontSize: 11, height: 1.12, fontWeight: FontWeight.w600, color: Color(0xFF0C2330)))),
+       style: const TextStyle(fontSize: 11, height: 1.12, fontWeight: FontWeight.w600, color: Color(0xFF062F36)))),
     ])));
  }
 }

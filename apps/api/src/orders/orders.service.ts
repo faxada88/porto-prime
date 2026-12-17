@@ -261,9 +261,6 @@ export class OrdersService {
             vehicleBrand: true,
             vehicleModel: true,
             vehiclePlate: true,
-            currentLatitude: true,
-            currentLongitude: true,
-            locationUpdatedAt: true,
             onboardingData: true,
             user: {
               select: { name: true, phone: true },
@@ -274,7 +271,7 @@ export class OrdersService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return Promise.all(orders.map((order) => this.ensureCustomerPin(orderAdjustments(this.withCourierPhoto(order)))));
+    return Promise.all(orders.map((order) => order.status===OrderStatus.CANCELED || order.cancellation ? orderAdjustments({...order,courier:null,deliveryPin:null}) : this.ensureCustomerPin(orderAdjustments(this.withCourierPhoto(order)))));
   }
 
   async active(authorization?: string) {
@@ -302,9 +299,6 @@ export class OrdersService {
             vehicleBrand: true,
             vehicleModel: true,
             vehiclePlate: true,
-            currentLatitude: true,
-            currentLongitude: true,
-            locationUpdatedAt: true,
             onboardingData: true,
             user: {
               select: { name: true, phone: true },
@@ -318,8 +312,8 @@ export class OrdersService {
     return order ? this.ensureCustomerPin(orderAdjustments(this.withCourierPhoto(order))) : null;
   }
 
-  private async courier(authorization?: string) {
-    const user = await this.auth.authenticate(authorization);
+  private async courier(authorization?: string, sessionUser?: Awaited<ReturnType<AuthService["authenticateSession"]>>["user"]) {
+    const user = sessionUser ?? await this.auth.authenticate(authorization);
     if (user.role !== UserRole.COURIER) {
       throw new ForbiddenException('Acesso exclusivo de motoboy');
     }
@@ -343,8 +337,11 @@ export class OrdersService {
   }
 
   async courierPresence(authorization?: string) {
-    const { profile } = await this.courier(authorization);
+    const session = await this.auth.authenticateSession(authorization);
+    const { profile } = await this.courier(authorization, session.user);
+    const device = await this.prisma.courierDevicePresence.findUnique({ where: { sessionId: session.id } });
     return {
+      onlineRequested: device?.courierId === profile.id && device.onlineRequested,
       isOnline: profile.isOnline,
       presenceStatus: (profile as any).presenceStatus ?? 'OFFLINE',
       lastHeartbeatAt: (profile as any).lastHeartbeatAt ?? null,
@@ -410,7 +407,7 @@ export class OrdersService {
       });
     }
 
-    await (this.prisma as any).courierDevicePresence.upsert({
+    const savedDevice = await (this.prisma as any).courierDevicePresence.upsert({
       where: { sessionId: session.id },
       create: {
         courierId: profile.id,
@@ -435,7 +432,7 @@ export class OrdersService {
     }
     const updated = await this.auth.syncCourierPresence(profile.id);
     const activeDevices = await this.prisma.courierDevicePresence.count({ where: { courierId: profile.id, ...liveDeviceWhere() } });
-    return { isOnline: updated?.isOnline ?? false, presenceStatus: updated?.presenceStatus ?? 'OFFLINE', lastHeartbeatAt: updated?.lastHeartbeatAt, availableSince: updated?.availableSince, locationUpdatedAt: updated?.locationUpdatedAt ?? null, activeDevices };
+    return { onlineRequested: savedDevice.onlineRequested, isOnline: updated?.isOnline ?? false, presenceStatus: updated?.presenceStatus ?? 'OFFLINE', lastHeartbeatAt: updated?.lastHeartbeatAt, availableSince: updated?.availableSince, locationUpdatedAt: updated?.locationUpdatedAt ?? null, activeDevices };
   }
 
   async courierOnline(
@@ -447,6 +444,7 @@ export class OrdersService {
 
   async courierAvailable(authorization?: string) {
     const { profile } = await this.courier(authorization);
+    if(await this.prisma.orderCancellation.findFirst({where:{courierId:profile.id,returnStatus:{in:['PENDING_VERIFICATION','CHECK_PICKUP','REQUIRED','IN_TRANSIT','ARRIVED']}},select:{id:true}}))return [];
     const offer = await this.dispatch.currentOfferForCourier(profile.id);
     return offer ? [offer] : [];
   }
@@ -458,6 +456,7 @@ export class OrdersService {
         courierId: profile.id,
         adminDeletedAt:null,
         status: { in: [OrderStatus.DELIVERED, OrderStatus.CANCELED] },
+        NOT:{cancellation:{is:{returnStatus:{in:['PENDING_VERIFICATION','CHECK_PICKUP','REQUIRED','IN_TRANSIT','ARRIVED']}}}},
       },
       include: {
         items: true,
@@ -474,8 +473,26 @@ export class OrdersService {
   async courierCurrent(authorization?: string) {
     const { profile } = await this.courier(authorization);
 
-    const returning = await this.prisma.order.findFirst({where:{courierId:profile.id,cancellation:{is:{returnStatus:{in:['REQUIRED','IN_TRANSIT','ARRIVED']}}}},include:{items:true,cancellation:true,address:true,customer:{select:{name:true,phone:true}}}});
-    if(returning){const paid=await this.prisma.courierLedgerEntry.findUnique({where:{idempotencyKey:'cancel:'+returning.cancellation!.id+':courier'},select:{id:true}});return {...this.withoutDeliverySecrets(returning),returnFeePaid:!!paid};}
+    // Porto Prime • o reembolso ao cliente não remove os volumes em trânsito.
+    const returning = await this.prisma.order.findFirst({
+      where:{courierId:profile.id,status:'CANCELED',cancellation:{is:{
+        courierId:profile.id,returnStatus:{in:['PENDING_VERIFICATION','CHECK_PICKUP','REQUIRED','IN_TRANSIT','ARRIVED']},
+      }}},orderBy:{canceledAt:'asc'},
+      select:{id:true,displayNumber:true,status:true,canceledAt:true,
+        cancellation:{select:{id:true,returnStatus:true,fee:true,returnStartedAt:true,returnArrivedAt:true}},
+        items:{where:{availabilityStatus:{notIn:['VOUCHERED','REFUNDED','REFUND_PROCESSING']}},
+          select:{id:true,productName:true,quantity:true}},
+        courierLedger:{where:{OR:[{type:'DELIVERY_CREDIT'},{type:'ADJUSTMENT_CREDIT',metadata:{path:['kind'],equals:'ORDER_CANCELLATION'}}]},
+          select:{id:true},take:1},
+      },
+    });
+    if (returning) {
+      const {courierLedger,...safe}=returning;
+      const hub=await this.prisma.deliveryPricingConfig.findUnique({where:{id:'default'},
+        select:{distributorName:true,distributorAddress:true}});
+      return {...safe,cancellation:safe.cancellation?.returnStatus==='CHECK_PICKUP'?{...safe.cancellation,returnStatus:'PENDING_VERIFICATION'}:safe.cancellation,returnFeePaid:courierLedger.length>0,
+        pickup:{name:hub?.distributorName||'Porto Prime',region:hub?.distributorAddress||'Mesmo ponto da retirada'}};
+    }
     const order = await this.prisma.order.findFirst({
       where: {
         courierId: profile.id,
@@ -592,6 +609,7 @@ export class OrdersService {
           id: orderId,
           courierId: profile.id,
           status: order.status,
+          cancellation: { is: null },
           adminDeletedAt:null,
         },
         data: {

@@ -202,33 +202,33 @@ abstract final class AppIcons {
 
   static final Map<String, CategoryIconSpec> _categorySpecs = {
     'barbecue': const CategoryIconSpec(key: 'barbecue', icon: LucideIcons.beef, size: 27, background: Color(0xFFFFF0E4), foreground: Color(0xFF98572A)),
-    'fitness': const CategoryIconSpec(key: 'fitness', icon: LucideIcons.dumbbell, size: 27, background: Color(0xFFEDE9FF), foreground: Color(0xFF6655A2)),
-    'fruit': const CategoryIconSpec(key: 'fruit', icon: LucideIcons.apple, size: 27, background: Color(0xFFE6F4EA), foreground: Color(0xFF36734A)),
-    'vegetables': const CategoryIconSpec(key: 'vegetables', icon: LucideIcons.carrot, size: 27, background: Color(0xFFEAF5E2), foreground: Color(0xFF487334)),
-    'fish': const CategoryIconSpec(key: 'fish', icon: LucideIcons.fish, size: 27, background: Color(0xFFE3F2F8), foreground: Color(0xFF2E708D)),
-    'bakery': const CategoryIconSpec(key: 'bakery', icon: LucideIcons.croissant, size: 27, background: Color(0xFFFFF1D8), foreground: Color(0xFF8D5E10)),
+    'fitness': const CategoryIconSpec(key: 'fitness', icon: LucideIcons.dumbbell, size: 27, background: Color(0xFFE2F2EE), foreground: Color(0xFF006B73)),
+    'fruit': const CategoryIconSpec(key: 'fruit', icon: LucideIcons.apple, size: 27, background: Color(0xFFECF2EF), foreground: Color(0xFF16724F)),
+    'vegetables': const CategoryIconSpec(key: 'vegetables', icon: LucideIcons.carrot, size: 27, background: Color(0xFFE7F5EC), foreground: Color(0xFF16724F)),
+    'fish': const CategoryIconSpec(key: 'fish', icon: LucideIcons.fish, size: 27, background: Color(0xFFE2F2EE), foreground: Color(0xFF006B73)),
+    'bakery': const CategoryIconSpec(key: 'bakery', icon: LucideIcons.croissant, size: 27, background: Color(0xFFFBF2DF), foreground: Color(0xFF8C600C)),
     'coffee': const CategoryIconSpec(key: 'coffee', icon: LucideIcons.coffee, size: 27, background: Color(0xFFF4E9DF), foreground: Color(0xFF80543D)),
-    'dairy': const CategoryIconSpec(key: 'dairy', icon: LucideIcons.milk, size: 27, background: Color(0xFFE5F3FB), foreground: Color(0xFF356D8D)),
+    'dairy': const CategoryIconSpec(key: 'dairy', icon: LucideIcons.milk, size: 27, background: Color(0xFFE2F2EE), foreground: Color(0xFF006B73)),
     'sweets': const CategoryIconSpec(key: 'sweets', icon: LucideIcons.cakeSlice, size: 27, background: Color(0xFFF8E4EA), foreground: Color(0xFF8C4059)),
     'pizza': const CategoryIconSpec(key: 'pizza', icon: LucideIcons.pizza, size: 27, background: Color(0xFFFFF0E4), foreground: Color(0xFF98572A)),
-    'snacks': const CategoryIconSpec(key: 'snacks', icon: LucideIcons.sandwich, size: 27, background: Color(0xFFFFF1D8), foreground: Color(0xFF8D5E10)),
-    'vegan': const CategoryIconSpec(key: 'vegan', icon: LucideIcons.leaf, size: 27, background: Color(0xFFE6F4EA), foreground: Color(0xFF36734A)),
-    'pharmacy': const CategoryIconSpec(key: 'pharmacy', icon: LucideIcons.pill, size: 27, background: Color(0xFFE3F2F8), foreground: Color(0xFF2E708D)),
+    'snacks': const CategoryIconSpec(key: 'snacks', icon: LucideIcons.sandwich, size: 27, background: Color(0xFFFBF2DF), foreground: Color(0xFF8C600C)),
+    'vegan': const CategoryIconSpec(key: 'vegan', icon: LucideIcons.leaf, size: 27, background: Color(0xFFECF2EF), foreground: Color(0xFF16724F)),
+    'pharmacy': const CategoryIconSpec(key: 'pharmacy', icon: LucideIcons.pill, size: 27, background: Color(0xFFE2F2EE), foreground: Color(0xFF006B73)),
     'pets': const CategoryIconSpec(key: 'pets', icon: LucideIcons.pawPrint, size: 27, background: Color(0xFFFFF0E4), foreground: Color(0xFF98572A)),
-    'cleaning': const CategoryIconSpec(key: 'cleaning', icon: LucideIcons.sprayCan, size: 27, background: Color(0xFFE5F3FB), foreground: Color(0xFF356D8D)),
+    'cleaning': const CategoryIconSpec(key: 'cleaning', icon: LucideIcons.sprayCan, size: 27, background: Color(0xFFE2F2EE), foreground: Color(0xFF006B73)),
     'beauty': const CategoryIconSpec(key: 'beauty', icon: LucideIcons.flower2, size: 27, background: Color(0xFFF8E4EA), foreground: Color(0xFF8C4059)),
-    'baby': const CategoryIconSpec(key: 'baby', icon: LucideIcons.baby, size: 27, background: Color(0xFFEDE9FF), foreground: Color(0xFF6655A2)),
-    'beer': const CategoryIconSpec(key: 'beer', icon: LucideIcons.beer, size: 27, background: Color(0xFFFFF1C9), foreground: Color(0xFF8D5E10)),
+    'baby': const CategoryIconSpec(key: 'baby', icon: LucideIcons.baby, size: 27, background: Color(0xFFE2F2EE), foreground: Color(0xFF006B73)),
+    'beer': const CategoryIconSpec(key: 'beer', icon: LucideIcons.beer, size: 27, background: Color(0xFFFBF2DF), foreground: Color(0xFF8C600C)),
     'wine': const CategoryIconSpec(key: 'wine', icon: LucideIcons.wine, size: 27, background: Color(0xFFF8E4EA), foreground: Color(0xFF8C4059)),
     'spirits': const CategoryIconSpec(key: 'spirits', icon: LucideIcons.martini, size: 27, background: Color(0xFFFFE9DA), foreground: Color(0xFF98572A)),
     'softDrink': const CategoryIconSpec(key: 'softDrink', icon: LucideIcons.cupSoda, size: 27, background: Color(0xFFFFE9E2), foreground: Color(0xFFAA4E3E)),
-    'energy': const CategoryIconSpec(key: 'energy', icon: LucideIcons.zap, size: 27, background: Color(0xFFECE7FF), foreground: Color(0xFF6655A2)),
-    'water': const CategoryIconSpec(key: 'water', icon: LucideIcons.droplet, size: 27, background: Color(0xFFE3F2F8), foreground: Color(0xFF2E708D)),
-    'ice': const CategoryIconSpec(key: 'ice', icon: LucideIcons.snowflake, size: 27, background: Color(0xFFE7F4FA), foreground: Color(0xFF317898)),
-    'convenience': const CategoryIconSpec(key: 'convenience', icon: LucideIcons.shoppingCart, size: 27, background: Color(0xFFE6F4EA), foreground: Color(0xFF36734A)),
-    'combo': const CategoryIconSpec(key: 'combo', icon: LucideIcons.packageOpen, size: 27, background: Color(0xFFFFEED4), foreground: Color(0xFF95611C)),
+    'energy': const CategoryIconSpec(key: 'energy', icon: LucideIcons.zap, size: 27, background: Color(0xFFE2F2EE), foreground: Color(0xFF006B73)),
+    'water': const CategoryIconSpec(key: 'water', icon: LucideIcons.droplet, size: 27, background: Color(0xFFE2F2EE), foreground: Color(0xFF006B73)),
+    'ice': const CategoryIconSpec(key: 'ice', icon: LucideIcons.snowflake, size: 27, background: Color(0xFFEDF7F3), foreground: Color(0xFF16858B)),
+    'convenience': const CategoryIconSpec(key: 'convenience', icon: LucideIcons.shoppingCart, size: 27, background: Color(0xFFECF2EF), foreground: Color(0xFF16724F)),
+    'combo': const CategoryIconSpec(key: 'combo', icon: LucideIcons.packageOpen, size: 27, background: Color(0xFFFBF2DF), foreground: Color(0xFF95611C)),
     'offers': const CategoryIconSpec(key: 'offers', icon: LucideIcons.badgePercent, size: 27, background: Color(0xFFFFE7E1), foreground: Color(0xFFB64E3E)),
-    'general': const CategoryIconSpec(key: 'general', icon: LucideIcons.layoutGrid, size: 27, background: Color(0xFFEAF5F1), foreground: Color(0xFF0C655B)),
+    'general': const CategoryIconSpec(key: 'general', icon: LucideIcons.layoutGrid, size: 27, background: Color(0xFFECF2EF), foreground: Color(0xFF006B73)),
   };
   static const _categoryTerms = <String, List<String>>{
     'barbecue': ["churrasc", "carne", "acougue", "espet", "bovino", "frango"],
@@ -263,13 +263,13 @@ abstract final class AppIcons {
     final explicit = _categorySpecs[iconKey];
     if (explicit != null) return explicit;
     final value = _normalizeCategory(name);
-    if (value == 'todos' || value == 'todas') return const CategoryIconSpec(key: 'all', icon: all, size: 25, background: Color(0xFFEAF5F1), foreground: Color(0xFF0C655B));
+    if (value == 'todos' || value == 'todas') return const CategoryIconSpec(key: 'all', icon: all, size: 25, background: Color(0xFFECF2EF), foreground: Color(0xFF006B73));
     final words = value.split(RegExp(r'[^a-z0-9]+'));
     for (final entry in _categoryTerms.entries) {
       if (entry.value.any((term) => term.contains(' ') ? value.contains(term) : words.any((word) => term.length <= 3 ? word == term : word.startsWith(term)))) return _categorySpecs[entry.key]!;
     }
     // Unknown legacy names get a typographic mark in the tile, never a box.
-    return const CategoryIconSpec(icon: all, size: 25, background: Color(0xFFEAF5F1), foreground: Color(0xFF0C655B));
+    return const CategoryIconSpec(icon: all, size: 25, background: Color(0xFFECF2EF), foreground: Color(0xFF006B73));
   }
   static IconData category(String name) => categoryVisual(name).icon;
 

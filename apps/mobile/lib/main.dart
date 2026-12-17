@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'features/referrals/referral_links.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:country_picker/country_picker.dart';
 import 'core/localization/prime_localization.dart';
@@ -10,6 +12,7 @@ import 'features/splash/presentation/pages/splash_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(ReferralLinks.start());
   // Render Flutter immediately. Preferences, translations, and API bootstrap
   // are initialized from SplashPage so an unavailable asset or storage service
   // cannot leave Android permanently showing its native launch screen.

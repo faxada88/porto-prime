@@ -35,10 +35,10 @@ export class WalletController {
 
   @Post('withdrawals')
   requestWithdrawal(
-    @Body() body: { amount: number; pixKey?: string; pixKeyType?: string },
+    @Body() body: { amount: number; pixKey?: string; pixKeyType?: string; requestId?: string },
     @Headers('authorization') authorization?: string,
   ) {
-    return this.wallet.requestWithdrawal(body.amount, authorization, { key: body.pixKey, type: body.pixKeyType });
+    return this.wallet.requestWithdrawal(body.amount, authorization, { key: body.pixKey, type: body.pixKeyType, requestId: body.requestId });
   }
 
   @Get('admin/withdrawals')

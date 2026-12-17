@@ -26,6 +26,7 @@ void main() {
     data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(scale)),child:child!),
     home:const Scaffold(body:CartPage())));
    await tester.ensureVisible(find.text('Continuar comprando'));
+   await tester.pumpAndSettle();
    await tester.tap(find.text('Continuar comprando'));await tester.pump();
    expect(nav.index.value,0);
    expect(state.cart,{'item':2});

@@ -36,7 +36,7 @@ void main(){
  testWidgets('Product plus control is disabled at the stock limit',(tester)async{
   state.cart['stock-test']=10;
   await tester.pumpWidget(MaterialApp(theme:AppTheme.light,home:Scaffold(body:Center(child:SizedBox(width:180,height:350,
-   child:AnimatedBuilder(animation:state,builder:(_,__)=>PrimeProductCard(product:state.products.first,referenceStyle:true)))))));
+   child:AnimatedBuilder(animation:state,builder:(_,_)=>PrimeProductCard(product:state.products.first,referenceStyle:true)))))));
   final plus=find.byWidgetPredicate((w)=>w is Semantics&&w.properties.label=='Limite de estoque atingido');
   expect(plus,findsOneWidget);
   final ink=find.descendant(of:plus,matching:find.byType(InkWell));

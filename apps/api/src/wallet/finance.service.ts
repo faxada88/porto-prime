@@ -60,7 +60,7 @@ export class FinanceService {
     const a=await this.account(userId);
     const [balance,entries,withdrawals,audit,pending,credits,paid]=await Promise.all([
       this.balance(a),a.ledger.findMany({where:a.owner,orderBy:{createdAt:'desc'},take:100}),
-      a.withdrawals.findMany({where:a.owner,orderBy:{requestedAt:'desc'},take:100}),
+      a.withdrawals.findMany({...(!a.partner?{include:{asaasPayout:{select:{state:true,providerStatus:true,transferId:true,lastError:true,updatedAt:true}}}}:{}),where:a.owner,orderBy:{requestedAt:'desc'},take:100}),
       self?Promise.resolve([]):this.db.financialAudit.findMany({where:{accountUserId:userId},orderBy:{createdAt:'desc'},take:100}),
       a.withdrawals.aggregate({where:{...a.owner,status:{in:['PENDING','PROCESSING']}},_sum:{amount:true}}),
       a.ledger.aggregate({where:{...a.owner,type:{in:['DELIVERY_CREDIT','ADJUSTMENT_CREDIT','BONUS_CREDIT']}},_sum:{amount:true}}),
@@ -77,7 +77,7 @@ export class FinanceService {
     await this.admin(authorization);
     const selectUser={id:true,name:true,email:true,role:true};
     const [courier,partner,cstats,pstats]=await Promise.all([
-      this.db.withdrawal.findMany({include:{courier:{select:{user:{select:selectUser}}}},orderBy:{requestedAt:'desc'},take:200}),
+      this.db.withdrawal.findMany({include:{asaasPayout:{select:{state:true,providerStatus:true,transferId:true,lastError:true,updatedAt:true}},courier:{select:{user:{select:selectUser}}}},orderBy:{requestedAt:'desc'},take:200}),
       this.db.partnerWithdrawal.findMany({include:{user:{select:selectUser}},orderBy:{requestedAt:'desc'},take:200}),
       this.db.withdrawal.groupBy({by:['status'],_sum:{amount:true},_count:{_all:true}}),
       this.db.partnerWithdrawal.groupBy({by:['status'],_sum:{amount:true},_count:{_all:true}}),
@@ -128,8 +128,11 @@ export class FinanceService {
   }
   async status(kind:string,id:string,body:any,authorization?:string) {
     const actor=await this.admin(authorization); body=body??{};
-    if(!['COURIER','PARTNER'].includes(kind)||!['PROCESSING','PAID','REJECTED'].includes(body.status))throw new BadRequestException('Status inválido');
+    if(!['COURIER','PARTNER'].includes(kind)||!['APPROVE_PIX','PROCESSING','PAID','REJECTED'].includes(body.status))throw new BadRequestException('Status inválido');
     const reason=this.text(body.reason,'Motivo');
+    const courierMessage=body.notifyCourier===false?'':typeof body.courierMessage==='string'?body.courierMessage.trim():'';
+    if(courierMessage.length>320)throw new BadRequestException('Mensagem ao motoboy deve ter ate 320 caracteres');
+    const auditReason=courierMessage?reason+'\n[PORTO_PRIME_WITHDRAWAL_NOTE_V1]\n'+courierMessage:reason;
     const reference=body.status==='PAID'?this.text(body.reference,'Referência do pagamento',120):null;
     let receiptUrl:string|undefined;
     if(body.receiptUrl){try{const url=new URL(String(body.receiptUrl));if(url.protocol!=='https:'||url.username||url.password||url.href.length>2048)throw Error();receiptUrl=url.href;}catch{throw new BadRequestException('Comprovante: utilize uma URL HTTPS válida');}}
@@ -137,18 +140,33 @@ export class FinanceService {
       const partner=kind==='PARTNER',withdrawals=partner?tx.partnerWithdrawal:tx.withdrawal;
       await tx.$queryRawUnsafe(partner?'SELECT "id" FROM "PartnerWithdrawal" WHERE "id" = $1 FOR UPDATE':'SELECT "id" FROM "Withdrawal" WHERE "id" = $1 FOR UPDATE',id);
       const current=await withdrawals.findUnique({where:{id}});if(!current)throw new NotFoundException('Saque não encontrado');
+      const payout = partner ? null : await tx.asaasPayout.findUnique({where:{withdrawalId:id}});
+      const approving = body.status === 'APPROVE_PIX';
+      if (approving && !payout) throw new ConflictException('Saque sem integração Pix.');
+      if (payout) {
+        if (!approving && body.status !== 'REJECTED') throw new ConflictException('Use a aprovação ou rejeição do Pix.');
+        if (!['PENDING', 'PROCESSING'].includes(current.status)) throw new ConflictException('Saque encerrado.');
+        if (approving && (process.env.ASAAS_PAYOUTS_ENABLED !== 'true' ||
+            process.env.ASAAS_ENVIRONMENT !== payout.environment || payout.environment !== 'sandbox' ||
+            !process.env.ASAAS_API_KEY?.trim())) throw new ConflictException('Envio Asaas indisponível.');
+        const decision = await tx.asaasPayout.updateMany({
+          where: { withdrawalId: id, state: 'QUEUED', providerStatus: null, transferId: null },
+          data: approving ? { providerStatus: 'ADMIN_APPROVED' } : { state: 'CANCELLED', providerStatus: 'ADMIN_REJECTED' },
+        });
+        if (decision.count !== 1) throw new ConflictException('Este saque já recebeu uma decisão ou tentativa de envio.');
+      }
       const userId=partner?current.userId:(await tx.courierProfile.findUnique({where:{id:current.courierId},select:{userId:true}}))?.userId;
       if(!userId)throw new NotFoundException('Conta não encontrada');
       if(current.status===body.status)return {row:current,userId};
       if(['PAID','REJECTED','CANCELED'].includes(current.status))throw new ConflictException('Este saque já foi encerrado');
       if(body.status==='PAID'&&current.status!=='PROCESSING')throw new BadRequestException('Coloque o saque em processamento antes de confirmar o pagamento');
       const a=await this.account(userId,tx);await this.lock(tx,a);
-      const row=await withdrawals.update({where:{id},data:{status:body.status,processedAt:body.status==='PROCESSING'?null:new Date(),...(receiptUrl?{receiptUrl}:{})}});
+      const row=await withdrawals.update({where:{id},data:{status:approving?'PROCESSING':body.status,processedAt:approving||body.status==='PROCESSING'?null:new Date(),...(receiptUrl?{receiptUrl}:{})}});
       if(body.status==='REJECTED') {
         const key=`withdrawal:${id}:reversal`;
         await a.ledger.upsert({where:{idempotencyKey:key},create:{...a.owner,type:'REVERSAL',amount:current.amount,description:'Estorno de saque rejeitado',idempotencyKey:key,metadata:{withdrawalId:id,actorId:actor.id,reason}},update:{}});
       }
-      await tx.financialAudit.create({data:{actorId:actor.id,actorName:actor.name??actor.id,accountUserId:userId,action:body.status,amount:current.amount,reason,reference,withdrawalId:id}});
+      await tx.financialAudit.create({data:{actorId:actor.id,actorName:actor.name??actor.id,accountUserId:userId,action:body.status,amount:current.amount,reason:auditReason,reference,withdrawalId:id}});
       return {row,userId};
     });
     this.notify(result.userId);return result.row;

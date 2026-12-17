@@ -12,7 +12,7 @@ import '../../../../core/widgets/ice_selector_sheet.dart';
 Future<void> openProductCatalogue(BuildContext context,{required String category})async{
  AppState.instance.selectCatalogCategory(category);
  await Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>Scaffold(
-  backgroundColor:const Color(0xFFF5F9FA),body:CategoriesPage(categoryName:category))));
+  backgroundColor:const Color(0xFFF5F8F6),body:CategoriesPage(categoryName:category))));
 }
 
 String _fold(String value){
@@ -68,14 +68,14 @@ class _CategoriesPageState extends State<CategoriesPage>{
    backgroundColor:Colors.white,shape:const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(28))),
    builder:(context)=>StatefulBuilder(builder:(context,update)=>SafeArea(child:SingleChildScrollView(
     padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-     const PrimeText('Filtrar produtos',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:Color(0xFF003D47))),
+     const PrimeText('Filtrar produtos',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800,color:Color(0xFF00434D))),
      const SizedBox(height:16),
      CheckboxListTile(contentPadding:EdgeInsets.zero,title:const PrimeText('Em estoque'),value:available,
       onChanged:(value)=>update(()=>available=value??false)),
      CheckboxListTile(contentPadding:EdgeInsets.zero,title:const PrimeText('Somente ofertas'),value:offers,
       onChanged:(value)=>update(()=>offers=value??false)),
      const SizedBox(height:16),
-     FilledButton(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF003E48),minimumSize:const Size(0,48)),
+     FilledButton(style:FilledButton.styleFrom(backgroundColor:const Color(0xFF00434D),minimumSize:const Size(0,48)),
       onPressed:()=>Navigator.pop(context,{'stock':available,'sale':offers}),child:const PrimeText('Aplicar filtros')),
     ])))));
   if(!mounted||result==null)return;
@@ -83,7 +83,7 @@ class _CategoriesPageState extends State<CategoriesPage>{
  }
  @override Widget build(BuildContext context)=>AnnotatedRegion<SystemUiOverlayStyle>(
   value:SystemUiOverlayStyle.light,
-  child:ColoredBox(color:const Color(0xFFF5F9FA),child:AnimatedBuilder(
+  child:ColoredBox(color:const Color(0xFFF5F8F6),child:AnimatedBuilder(
    animation:Listenable.merge([AppState.instance,AppLanguage.instance]),builder:(context,_){
     final state=AppState.instance;
     final category=widget.categoryName;
@@ -97,7 +97,8 @@ class _CategoriesPageState extends State<CategoriesPage>{
     final productPhoto=firstPhoto.isEmpty?'':'${firstPhoto.first['imageUrl']}';
     final query=_fold(search.text.trim());
     final isIce=visual.key=='ice';
-    if(isIce)return Column(children:[
+    if(isIce) {
+      return Column(children:[
      Expanded(child:RefreshIndicator(onRefresh:state.loadProducts,child:CustomScrollView(
       physics:const AlwaysScrollableScrollPhysics(),slivers:[
        SliverToBoxAdapter(child:_CategoryHero(name:category,iconKey:visual.key,photo:heroUrl,productPhoto:productPhoto)),
@@ -106,6 +107,7 @@ class _CategoriesPageState extends State<CategoriesPage>{
       ]))),
      const CatalogueCartShortcut(compact:true),
     ]);
+    }
     final options=_facets[visual.key]??const <_Facet>[];
     final selected=options.where((f)=>f.label==facet);
     final products=scoped.where((p)=>(query.isEmpty||_searchable(p).contains(query))&&
@@ -129,19 +131,19 @@ class _CategoriesPageState extends State<CategoriesPage>{
         Expanded(child:TextField(scrollPadding: const EdgeInsets.all(80), controller:search,onChanged:(_)=>setState((){}),textInputAction:TextInputAction.search,
          onSubmitted:(_)=>FocusScope.of(context).unfocus(),
          decoration:PrimeInputDecoration(hintText:'Buscar em ${AppLanguage.instance.translate(category)}',
-          prefixIcon:const Icon(AppIcons.search,size:23,color:Color(0xFF003E48)),
+          prefixIcon:const Icon(AppIcons.search,size:23,color:Color(0xFF00434D)),
           suffixIcon:query.isEmpty?null:IconButton(tooltip:translateLabel('Limpar busca'),
            onPressed:(){search.clear();setState((){});},icon:const Icon(Icons.close_rounded,size:19)),
-          filled:true,fillColor:const Color(0xFFEFF5F7),
+          filled:true,fillColor:const Color(0xFFECF2EF),
           contentPadding:const EdgeInsets.symmetric(horizontal:15,vertical:15),
-          border:OutlineInputBorder(borderRadius:BorderRadius.circular(17),borderSide:const BorderSide(color:Color(0xFFDCE8EB))),
-          enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(17),borderSide:const BorderSide(color:Color(0xFFDCE8EB)))))),
+          border:OutlineInputBorder(borderRadius:BorderRadius.circular(17),borderSide:const BorderSide(color:Color(0xFFDCE7E2))),
+          enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(17),borderSide:const BorderSide(color:Color(0xFFDCE7E2)))))),
         const SizedBox(width:9),
         SizedBox(width:48,height:52,child:IconButton.filledTonal(
          tooltip:translateLabel('Filtrar produtos'),onPressed:filters,
-         style:IconButton.styleFrom(backgroundColor:stockOnly||saleOnly?const Color(0xFFD6EEEF):const Color(0xFFEFF5F7),
-          foregroundColor:const Color(0xFF003E48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(17),
-           side:const BorderSide(color:Color(0xFFDCE8EB)))),
+         style:IconButton.styleFrom(backgroundColor:stockOnly||saleOnly?const Color(0xFFDCE7E2):const Color(0xFFECF2EF),
+          foregroundColor:const Color(0xFF00434D),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(17),
+           side:const BorderSide(color:Color(0xFFDCE7E2)))),
          icon:const Icon(AppIcons.filter,size:22))),
        ]))),
        if(options.isNotEmpty)SliverToBoxAdapter(child:Padding(padding:const EdgeInsets.fromLTRB(16,14,0,0),
@@ -149,20 +151,20 @@ class _CategoriesPageState extends State<CategoriesPage>{
          for(final option in <_Facet?>[null,...options])Padding(padding:const EdgeInsets.only(right:8),
           child:ChoiceChip(showCheckmark:false,selected:facet==option?.label,
            onSelected:(_)=>setState(()=>facet=option?.label),
-           selectedColor:const Color(0xFF003E48),backgroundColor:const Color(0xFFF5F9FA),
-           side:BorderSide(color:facet==option?.label?const Color(0xFF003E48):const Color(0xFFDFEAED)),
+           selectedColor:const Color(0xFF00434D),backgroundColor:const Color(0xFFF5F8F6),
+           side:BorderSide(color:facet==option?.label?const Color(0xFF00434D):const Color(0xFFDCE7E2)),
            shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(17)),
            padding:const EdgeInsets.symmetric(horizontal:9,vertical:10),
            label:PrimeText(option?.label??(visual.key=='beer'?'Todas':'Todos'),
-            style:TextStyle(fontSize:12,fontWeight:FontWeight.w600,color:facet==option?.label?Colors.white:const Color(0xFF123F49))))),
+            style:TextStyle(fontSize:12,fontWeight:FontWeight.w600,color:facet==option?.label?Colors.white:const Color(0xFF00434D))))),
         ])))),
        SliverPadding(padding:const EdgeInsets.fromLTRB(16,22,16,14),sliver:SliverToBoxAdapter(child:Row(
         crossAxisAlignment:CrossAxisAlignment.start,children:[
          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           PrimeText(_headlines[visual.key]??'Produtos selecionados',style:const TextStyle(
-           fontSize:18,fontWeight:FontWeight.w800,color:Color(0xFF123F49),height:1.2)),
+           fontSize:18,fontWeight:FontWeight.w800,color:Color(0xFF00434D),height:1.2)),
           const SizedBox(height:4),
-          const PrimeText('Escolha sua favorita e aproveite!',style:TextStyle(fontSize:11,color:Color(0xFF839BA5),height:1.35)),
+          const PrimeText('Escolha sua favorita e aproveite!',style:TextStyle(fontSize:11,color:Color(0xFF75AEAA),height:1.35)),
          ])),
          const SizedBox(width:8),
          PopupMenuButton<String>(tooltip:translateLabel('Ordenar produtos'),initialValue:sort,
@@ -172,17 +174,17 @@ class _CategoriesPageState extends State<CategoriesPage>{
             PopupMenuItem(value:entry.key,child:PrimeText(entry.value)),
           ],
           child:Container(constraints:const BoxConstraints(maxWidth:132),padding:const EdgeInsets.symmetric(horizontal:10,vertical:11),
-           decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFDFEAED))),
+           decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFDCE7E2))),
            child:Row(mainAxisSize:MainAxisSize.min,children:[
             Flexible(child:PrimeText(_sortLabels[sort]!,
-             maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w600,color:Color(0xFF123F49)))),
-            const SizedBox(width:6),const Icon(Icons.keyboard_arrow_down_rounded,size:18,color:Color(0xFF123F49)),
+             maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w600,color:Color(0xFF00434D)))),
+            const SizedBox(width:6),const Icon(Icons.keyboard_arrow_down_rounded,size:18,color:Color(0xFF00434D)),
            ]))),
         ]))),
        if(products.isEmpty)SliverFillRemaining(hasScrollBody:false,child:Padding(padding:const EdgeInsets.all(28),
         child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-         Icon(visual.icon,size:36,color:const Color(0xFF406E76)),const SizedBox(height:16),
-         const PrimeText('Nada por aqui',style:TextStyle(fontSize:20,fontWeight:FontWeight.w700,color:Color(0xFF123F49))),
+         Icon(visual.icon,size:36,color:const Color(0xFF006B73)),const SizedBox(height:16),
+         const PrimeText('Nada por aqui',style:TextStyle(fontSize:20,fontWeight:FontWeight.w700,color:Color(0xFF00434D))),
          const SizedBox(height:8),const PrimeText('Tente outro termo ou ajuste os filtros.',textAlign:TextAlign.center,
           style:TextStyle(color:AppColors.muted,height:1.4)),
          TextButton(onPressed:(){search.clear();setState((){facet=null;stockOnly=false;saleOnly=false;});},child:const PrimeText('Limpar busca')),
@@ -216,12 +218,12 @@ class _CategoryHero extends StatelessWidget{
    child:SizedBox(height:180+inset+(scale-1)*120,child:Stack(fit:StackFit.expand,children:[
     CategoryCoverArtwork(name:name,iconKey:iconKey,photoUrl:photo,productUrl:productPhoto),
     const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(
-     colors:[Color(0xEF001A20),Color(0xD900252B),Color(0x2200252B)],stops:[0,.48,1]))),
+     colors:[Color(0xEF062F36),Color(0xD9062F36),Color(0x22062F36)],stops:[0,.48,1]))),
     Padding(padding:EdgeInsets.fromLTRB(16,inset+9,16,16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
      Align(alignment:Alignment.centerLeft,child:
       _HeroButton(icon:Icons.arrow_back_rounded,label:'Voltar',onTap:()=>Navigator.of(context).maybePop())),
      const Spacer(),
-     const PrimeText('PORTO PRIME DELIVERY',style:TextStyle(fontSize:8,letterSpacing:1.9,color:Color(0xFFE1E1CD),fontWeight:FontWeight.w600)),
+     const PrimeText('PORTO PRIME DELIVERY',style:TextStyle(fontSize:8,letterSpacing:1.9,color:Color(0xFFFCECC4),fontWeight:FontWeight.w600)),
      const SizedBox(height:7),
      PrimeText(name,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(
       fontSize:27,height:1.05,fontWeight:FontWeight.w800,letterSpacing:-.7,color:Colors.white)),

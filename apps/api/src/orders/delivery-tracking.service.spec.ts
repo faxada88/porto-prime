@@ -59,3 +59,26 @@ describe('Delivery tracking boundaries',()=>{
   expect((await service.snapshot('order1')).point).toBeNull();
  });
 });
+
+describe('Customer tracking lifecycle',()=>{
+ it('keeps return GPS private while dispatch can still follow it',async()=>{
+  const {service,user,order,events}=setup();
+  order.status='CANCELED';order.cancellation={returnStatus:'IN_TRANSIT'};
+  await service.update(order.id,sample());
+  expect(events.map(e=>e[0])).toEqual(['ROLE']);
+  user.role='CUSTOMER';user.id=order.customerId;
+  expect(await service.snapshot(order.id)).toEqual({orderId:order.id,active:false,point:null,route:null});
+  user.role='ADMIN';vi.stubGlobal('fetch',async()=>{throw Error('offline')});
+  expect((await service.snapshot(order.id)).point?.latitude).toBe(-16.445);
+ });
+ it('returns the route and last GPS sample to the customer, but stops after cancellation',async()=>{
+  const {service,user,order}=setup();
+  await service.update(order.id,sample());
+  user.role='CUSTOMER';user.id=order.customerId;
+  vi.stubGlobal('fetch',async()=>({ok:true,json:async()=>({code:'Ok',routes:[{geometry:{type:'LineString',coordinates:[[-39.075,-16.445],[-39.07,-16.45]]},distance:900,duration:152}]})}));
+  const response=await service.snapshot(order.id);
+  expect(response.route.durationSeconds).toBe(152);expect(response.point?.accuracy).toBe(8);
+  order.status='CANCELED';order.cancellation={returnStatus:'REQUIRED'};
+  expect((await service.snapshot(order.id)).active).toBe(false);
+ });
+});

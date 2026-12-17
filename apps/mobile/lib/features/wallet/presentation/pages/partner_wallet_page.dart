@@ -46,7 +46,7 @@ class _PartnerWalletPageState extends State<PartnerWalletPage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const PrimeText('Carteira do parceiro')),
-    body:AnimatedBuilder(animation:AppState.instance,builder:(_,__){final s=AppState.instance;final entries=_tab==0?s.walletLedger:s.withdrawals;
+    body:AnimatedBuilder(animation:AppState.instance,builder:(_,_){final s=AppState.instance;final entries=_tab==0?s.walletLedger:s.withdrawals;
       return RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.fromLTRB(20,18,20,40),children:[
         Container(padding:const EdgeInsets.all(24),decoration:BoxDecoration(gradient:const LinearGradient(colors:[AppColors.oceanDeep,AppColors.ocean]),borderRadius:BorderRadius.circular(24)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const PrimeText('PORTO PRIME · PARCEIRO',style:TextStyle(color:Colors.white70,fontSize:11,fontWeight:FontWeight.w700,letterSpacing:1.3)),const SizedBox(height:20),const PrimeText('Saldo disponível',style:TextStyle(color:Colors.white70)),const SizedBox(height:6),PrimeText(_brl(s.walletSummary['availableBalance']),style:const TextStyle(color:Colors.white,fontSize:34,fontWeight:FontWeight.w800)),const SizedBox(height:8),PrimeText('${_brl(s.walletSummary['pendingWithdrawals'])} reservado em saques',style:const TextStyle(color:Colors.white70,fontSize:12)),const SizedBox(height:22),SizedBox(width:double.infinity,child:FilledButton(style:FilledButton.styleFrom(backgroundColor:Colors.white,foregroundColor:AppColors.oceanDeep),onPressed:_loading||(double.tryParse(s.walletSummary['availableBalance'].toString())??0)<=0?null:_withdraw,child:const PrimeText('Solicitar saque'))),

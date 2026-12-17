@@ -60,6 +60,8 @@ void main() {
           }
           expect(find.text('Ficar online'), findsNothing);
           await tester.pumpWidget(const SizedBox.shrink());
+          // Let the in-flight account poll reach its timeout after disposal.
+          await tester.pump(const Duration(seconds: 13));
         });
       }
     }
@@ -75,6 +77,8 @@ void main() {
     expect(find.text('Enviar para análise'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
+          // Let the in-flight account poll reach its timeout after disposal.
+          await tester.pump(const Duration(seconds: 13));
   });
   for (final approved in [false, true]) {
     for (final width in [320.0, 390.0, 768.0]) {
@@ -89,6 +93,8 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Ficar online'), approved ? findsOneWidget : findsNothing);
         await tester.pumpWidget(const SizedBox.shrink());
+          // Let the in-flight account poll reach its timeout after disposal.
+          await tester.pump(const Duration(seconds: 13));
       });
     }
   }

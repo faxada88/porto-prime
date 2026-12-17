@@ -10,6 +10,7 @@ function fixture(role = 'COURIER') {
   let withdrawal: any;
   const entries: any[] = [];
   const tx: any = {
+    asaasPayout: { findUnique: async () => null },
     $queryRawUnsafe: vi.fn(async () => []),
     courierProfile: { findUnique: async () => courier, update: async ({ data }: any) => Object.assign(courier, data) },
     courierLedgerEntry: {
@@ -87,5 +88,39 @@ describe('PIX and manual withdrawal flow', () => {
     await f.service.updateWithdrawalStatus(f.withdrawal.id, 'REJECTED', 'test');
     expect(f.entries.filter(e => e.type === 'REVERSAL')).toHaveLength(1);
     expect(f.entries[1].amount).toBe(20);
+  });
+});
+
+describe('automatic payout reservation', () => {
+  function automatic() {
+    const f = fixture();
+    let payout: any;
+    (f.service as any).payouts = { enabled: () => true, assertConfigured: () => undefined, send: async () => undefined };
+    f.tx.asaasPayout = {
+      findUnique: async ({ where }: any) => payout?.requestKey === where.requestKey ? { ...payout, withdrawal: f.withdrawal } : null,
+      findFirst: async ({ where }: any) => where.createdAt ? null : payout,
+      create: async ({ data }: any) => { payout = data; return data; },
+    };
+    return f;
+  }
+  const input = { requestId: '1234567890abcdef', key: 'driver@example.test', type: 'EMAIL' };
+  it('blocks a repeated amount and destination before reserving more money', async () => {
+    const f = automatic();
+    f.tx.asaasPayout.findFirst = vi.fn(async ({where}: any) => where.createdAt ? {createdAt:new Date()} : null);
+    await expect(f.service.requestWithdrawal(10, 'test', input)).rejects.toThrow('Nenhum novo valor');
+    expect(f.entries).toHaveLength(0);expect(f.withdrawal).toBeUndefined();
+    expect(f.tx.asaasPayout.findFirst).toHaveBeenLastCalledWith(expect.objectContaining({
+      where:expect.objectContaining({withdrawal:{amount:10,pixKey:{in:['driver@example.test']}}})
+    }));
+  });
+  it('reuses a request ID without another debit', async () => {
+    const f = automatic(); const a = await f.service.requestWithdrawal(10, 'test', input); const b = await f.service.requestWithdrawal(10, 'test', input);
+    expect(a.id).toBe(b.id); expect(a.status).toBe('PROCESSING'); expect(f.entries).toHaveLength(1);
+  });
+  it('rejects changing the amount of an existing request', async () => {
+    const f = automatic(); await f.service.requestWithdrawal(10, 'test', input); await expect(f.service.requestWithdrawal(20, 'test', input)).rejects.toThrow('outros dados'); expect(f.entries).toHaveLength(1);
+  });
+  it('rejects another pending request, fractional cents and missing request ID', async () => {
+    const f = automatic(); await expect(f.service.requestWithdrawal(0.001, 'test', input)).rejects.toThrow('centavos'); await expect(f.service.requestWithdrawal(10, 'test')).rejects.toThrow('Atualize'); await f.service.requestWithdrawal(10, 'test', input); await expect(f.service.requestWithdrawal(10, 'test', { ...input, requestId: 'different1234567890' })).rejects.toThrow('processamento'); expect(f.entries).toHaveLength(1);
   });
 });

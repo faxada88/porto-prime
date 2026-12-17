@@ -6,6 +6,7 @@ import '../widgets/native_payment_modals.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 
 import 'stripe_web_element_stub.dart'
@@ -53,7 +54,32 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AppState.instance.addListener(_onOrderPaid);
     _configure();
+  }
+
+  void _onOrderPaid() {
+    if (!mounted || _finishingPayment || _nativeModalOpen) return;
+    final confirmed = AppState.instance.orders.any((order) =>
+      order is Map && order['id']?.toString() == widget.orderId && order['paymentStatus'] == 'PAID');
+    if (!confirmed) return;
+    _webPaymentPoll?.cancel();
+    _finishPaidPayment().catchError((Object _) {
+      if (mounted) {
+        _finishingPayment = false;
+        setState(() => error = 'Pagamento confirmado. N├úo foi poss├¡vel carregar os detalhes do pedido; tente novamente.');
+      }
+    });
+  }
+
+  Future<void> _setStripeNativeLocale(String tag) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await const MethodChannel('porto_prime/language')
+          .invokeMethod<void>('setLanguage', {'language': tag});
+    } catch (_) {
+      // If the native platform channel is unavailable, retain Stripe defaults.
+    }
   }
 
   Future<void> _configure() async {
@@ -109,7 +135,7 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
     _webPaymentPoll?.cancel();
     _checkStarted = DateTime.now();
     setState(() { _paymentSubmitted = true; paying = true; error = null; });
-    _webPaymentPoll = Timer.periodic(const Duration(seconds: 3), (_) => _checkWebPayment());
+    _webPaymentPoll = Timer.periodic(const Duration(seconds: 2), (_) => _checkWebPayment());
     _checkWebPayment();
   }
 
@@ -117,7 +143,8 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
     if (!mounted || _checkingPayment || _finishingPayment) return;
     _checkingPayment = true;
     try {
-      final paid = await AppState.instance.refreshPayment(widget.orderId);
+      final result = await AppState.instance.checkPaymentStatus(widget.orderId);
+      final paid = result['paid'] == true;
       if (!mounted) return;
       if (paid) {
         _webPaymentPoll?.cancel();
@@ -130,6 +157,10 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
         });
       }
     } catch (_) {
+      // PORTO_PRIME_PIX_TRANSIENT_RETRY
+      if (mounted && DateTime.now().difference(_checkStarted ?? DateTime.now()).inSeconds < 90) {
+        return; // Keep polling: original catch behavior runs after the window.
+      }
       if (mounted) {
         _webPaymentPoll?.cancel();
         _finishingPayment = false;
@@ -146,6 +177,7 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
   @override
   void dispose() {
     _webPaymentPoll?.cancel();
+    AppState.instance.removeListener(_onOrderPaid);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -177,16 +209,34 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
       _nativePaymentStarted=false;
       if(choice=='pix'){
         final paid=await showModalBottomSheet<bool>(
-          context:context,isScrollControlled:true,backgroundColor:AppColors.surface,
-          shape:const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(28))),
-          builder:(sheetContext)=>ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(sheetContext).height*.9),
-            child:NativePixModal(
-              load:()async=>Map<String,dynamic>.from(await AppState.instance.api.request('POST','/payments/pix',body:{'orderId':widget.orderId})),
-              verify:()=>AppState.instance.refreshPayment(widget.orderId),
-            )));
+          context:context,
+          isScrollControlled:true,
+          useSafeArea:true,
+          backgroundColor:Colors.transparent,
+          barrierColor:Colors.black.withValues(alpha:.52),
+          builder:(sheetContext)=>FractionallySizedBox(
+            heightFactor:.96,
+            child:ClipRRect(
+              borderRadius:const BorderRadius.vertical(top:Radius.circular(30)),
+              child:ColoredBox(
+                color:const Color(0xFFF6F9FA),
+                child:NativePixModal(
+              paymentUpdates:AppState.instance,
+              isConfirmed:()=>AppState.instance.orders.any((order)=>
+                order is Map && order['id']?.toString()==widget.orderId && order['paymentStatus']=='PAID'),
+              
+                  load:()async=>Map<String,dynamic>.from(await AppState.instance.api.request('POST','/payments/pix',body:{'orderId':widget.orderId})),
+                  verify:()async{final status=await AppState.instance.checkPaymentStatus(widget.orderId);return status['paid']==true;},
+                ),
+              ),
+            ),
+          ));
         _nativePaymentStarted=paid==true;
         return paid==true;
       }
+      final initialLanguage=AppLanguage.instance.locale.toLanguageTag();
+      await _setStripeNativeLocale('pt-BR');
+      try {
       const merchant=String.fromEnvironment('STRIPE_APPLE_MERCHANT_ID');
       await Stripe.instance.initPaymentSheet(paymentSheetParameters:SetupPaymentSheetParameters(
         paymentIntentClientSecret:widget.clientSecret,merchantDisplayName:'Porto Prime',
@@ -203,6 +253,9 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
       await Stripe.instance.presentPaymentSheet();
       _nativePaymentStarted=true;
       return true;
+      } finally {
+        if (initialLanguage != 'pt-BR') await _setStripeNativeLocale(initialLanguage);
+      }
     }finally{_nativeModalOpen=false;}
   }
 
@@ -311,7 +364,7 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDDE3DF),
+                    color: const Color(0xFFDCE7E2),
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                 ),
@@ -383,7 +436,7 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
                     children: [
                       Icon(
                         AppIcons.storefront_rounded,
-                        color: Color(0xFF8CFFE4),
+                        color: Color(0xFFE2F2EE),
                         size: 25,
                       ),
                       SizedBox(width: 12),
@@ -403,7 +456,7 @@ class _StripeCheckoutPageState extends State<StripeCheckoutPage> with WidgetsBin
                             PrimeText(
                               'Agora a distribuidora confirma os itens e prepara a liberação para entrega.',
                               style: TextStyle(
-                                color: Color(0xFFD4ECE7),
+                                color: Color(0xFFDCE7E2),
                                 fontSize: AppFontSize.caption,
                                 height: 1.4,
                                 fontWeight: AppFontWeight.medium,
@@ -531,7 +584,7 @@ class _PaidInfo extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.canvas,
       borderRadius: BorderRadius.circular(AppRadius.md),
-      border: Border.all(color: const Color(0xFFE7ECE8)),
+      border: Border.all(color: const Color(0xFFECF2EF)),
     ),
     child: Row(
       children: [

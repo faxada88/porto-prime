@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_icons.dart';
 import 'prime_animated_navigation.dart';
+import 'prime_liquid_glass_navigation.dart';
 
 /// Keeps the shell's original destination IDs, badge counts and callbacks.
 class PrimeBottomNavigation extends StatelessWidget {
@@ -10,7 +11,7 @@ class PrimeBottomNavigation extends StatelessWidget {
   final bool showOrders;
   final ValueChanged<int> onSelect;
 
-  @override Widget build(BuildContext context) => PrimeAnimatedNavigation(
+  @override Widget build(BuildContext context) => PrimeLiquidGlassNavigation(
     selectedValue: index, onSelect: onSelect, destinations: [
       const PrimeNavigationDestination(value: 0, label: 'Início', icon: AppIcons.home,
         selectedIcon: Icons.home_rounded),

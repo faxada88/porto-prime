@@ -1,4 +1,6 @@
-import '../../../../core/widgets/tropical_account_welcome.dart';
+import 'password_recovery_form.dart';
+import '../../../../core/navigation/app_nav.dart';
+import '../../../../core/widgets/porto_conta_visitante.dart';
 import '../../../../core/localization/prime_localization.dart';
 import '../../../../core/widgets/customer_account_workspace.dart';
 import '../../../support/presentation/pages/support_page.dart';
@@ -9,7 +11,6 @@ import '../../../wallet/presentation/pages/customer_prime_card_page.dart';
 import '../../../addresses/presentation/pages/address_book_page.dart';
 import '../../../wallet/presentation/pages/partner_wallet_page.dart';
 import 'package:flutter/material.dart';
-import '../../../../core/widgets/prime_brand.dart';
 import '../../../../core/widgets/prime_account_widgets.dart';
 import '../../../../core/widgets/prime_registration_widgets.dart';
 import '../../../../core/widgets/prime_identity_widgets.dart';
@@ -27,7 +28,7 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: AppState.instance,
-        builder: (_, __) =>
+        builder: (_, _) =>
             AppState.instance.loggedIn ? const _Account() : const _Guest(),
       );
 }
@@ -289,8 +290,7 @@ class _SectionLabel extends StatelessWidget {
   const _SectionLabel({
     required this.eyebrow,
     required this.title,
-    this.subtitle,
-  });
+  }) : subtitle = null;
 
   final String eyebrow;
   final String title;
@@ -514,7 +514,7 @@ class _BahiaSignature extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFF0CF), Color(0xFFE9F7F1)],
+            colors: [Color(0xFFFBF2DF), Color(0xFFECF2EF)],
           ),
           borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
@@ -627,7 +627,7 @@ Future<void> _accountMenu(BuildContext context) async {
                   _MiniIconBox(
                     icon: AppIcons.fact_check_rounded,
                     background: Colors.white,
-                    foreground: Color(0xFF9B6817),
+                    foreground: Color(0xFF8C600C),
                   ),
                   SizedBox(width: 12),
                   Expanded(
@@ -645,7 +645,7 @@ Future<void> _accountMenu(BuildContext context) async {
                         PrimeText(
                           'Consulte pelo CPF e responda solicitações do Admin.',
                           style: TextStyle(
-                            color: Color(0xFF866A3E),
+                            color: Color(0xFF8C600C),
                             fontSize: AppFontSize.caption,
                             fontWeight: AppFontWeight.medium,
                           ),
@@ -655,7 +655,7 @@ Future<void> _accountMenu(BuildContext context) async {
                   ),
                   Icon(
                     AppIcons.arrow_forward_rounded,
-                    color: Color(0xFF9B6817),
+                    color: Color(0xFF8C600C),
                   ),
                 ],
               ),
@@ -748,7 +748,7 @@ Future<void> _courierStatus(BuildContext context) async {
                     const _MiniIconBox(
                       icon: AppIcons.edit_note_rounded,
                       background: AppColors.sand,
-                      foreground: Color(0xFF9B6817),
+                      foreground: Color(0xFF8C600C),
                     ),
                     const SizedBox(height: 15),
                     PrimeText(
@@ -1149,7 +1149,7 @@ _StatusConfig _statusConfig(String raw) {
       return const _StatusConfig(
         label: 'SUSPENSO',
         background: AppColors.lavender,
-        foreground: Color(0xFF66569B),
+        foreground: Color(0xFF006B73),
         icon: AppIcons.pause_circle_rounded,
         message:
             'O acesso está temporariamente suspenso. Entre em contato com o suporte para mais informações.',
@@ -1158,7 +1158,7 @@ _StatusConfig _statusConfig(String raw) {
       return const _StatusConfig(
         label: 'RESPONDIDA',
         background: AppColors.sky,
-        foreground: Color(0xFF356D8D),
+        foreground: Color(0xFF006B73),
         icon: AppIcons.mark_chat_read_rounded,
         message: 'Sua resposta foi enviada e está aguardando revisão.',
       );
@@ -1174,7 +1174,7 @@ _StatusConfig _statusConfig(String raw) {
       return const _StatusConfig(
         label: 'AÇÃO NECESSÁRIA',
         background: AppColors.sand,
-        foreground: Color(0xFF946316),
+        foreground: Color(0xFF8C600C),
         icon: AppIcons.notification_important_rounded,
         message: 'Há uma solicitação aguardando sua resposta.',
       );
@@ -1182,7 +1182,7 @@ _StatusConfig _statusConfig(String raw) {
       return const _StatusConfig(
         label: 'EM ANÁLISE',
         background: AppColors.sand,
-        foreground: Color(0xFF946316),
+        foreground: Color(0xFF8C600C),
         icon: AppIcons.hourglass_top_rounded,
         message:
             'Sua candidatura está em análise pela equipe Porto Prime. Acompanhe aqui qualquer atualização.',
@@ -1215,11 +1215,37 @@ class _SmallCounter extends StatelessWidget {
       );
 }
 
+// Porto Prime: fechamento do acesso antes da recuperação (v1).
+Future<T?> _showProfileAccessSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  required bool isScrollControlled,
+  bool useSafeArea = false,
+  Color? backgroundColor,
+  Color? barrierColor,
+}) async {
+  // O resultado chega no pop. Os campos ainda existem durante a saída.
+  ModalRoute<dynamic>? sheet;
+  final result = await showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    useSafeArea: useSafeArea,
+    backgroundColor: backgroundColor,
+    barrierColor: barrierColor,
+    builder: (sheetContext) {
+      sheet ??= ModalRoute.of(sheetContext);
+      return builder(sheetContext);
+    },
+  );
+  await sheet?.completed;
+  return result;
+}
+
 Future<void> _auth(BuildContext context) async {
   final email = TextEditingController();
   final password = TextEditingController();
 
-  await showModalBottomSheet<void>(
+  final recoverPassword = await _showProfileAccessSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -1249,8 +1275,11 @@ Future<void> _auth(BuildContext context) async {
           alignment: Alignment.centerRight,
           child: TextButton.icon(
             onPressed: () {
-              Navigator.pop(ctx);
-              _passwordRecovery(context);
+              if (ModalRoute.of(ctx)?.isCurrent != true) {
+                return;
+              }
+              FocusScope.of(ctx).unfocus();
+              Navigator.of(ctx).pop<bool>(true);
             },
             icon: const Icon(AppIcons.help_outline_rounded, size: 17),
             label: const PrimeText('Esqueci minha senha'),
@@ -1262,7 +1291,9 @@ Future<void> _auth(BuildContext context) async {
           label: 'Entrar na Porto Prime',
           onSubmit: () async {
             await AppState.instance.login(email.text, password.text);
-            if (ctx.mounted) Navigator.pop(ctx);
+            if (ctx.mounted && ModalRoute.of(ctx)?.isCurrent == true) {
+              Navigator.pop(ctx);
+            }
           },
         ),
         const SizedBox(height: 12),
@@ -1279,6 +1310,12 @@ Future<void> _auth(BuildContext context) async {
 
   email.dispose();
   password.dispose();
+
+  if (recoverPassword == true &&
+      context.mounted &&
+      ModalRoute.of(context)?.isCurrent != false) {
+    _passwordRecovery(context);
+  }
 }
 
 Future<void> _register(BuildContext context, String role) async {
@@ -1389,7 +1426,7 @@ class _LoginSubmit extends StatelessWidget {
   @override
   Widget build(BuildContext _) => AnimatedBuilder(
         animation: AppState.instance,
-        builder: (_, __) => Column(
+        builder: (_, _) => Column(
           children: [
             if (AppState.instance.error != null) ...[
               _InlineNotice(
@@ -1507,7 +1544,7 @@ class _SheetBrandHeader extends StatelessWidget {
             height: 58,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [AppColors.mint, Color(0xFFF4FBF8)],
+                colors: [AppColors.mint, Color(0xFFF5F8F6)],
               ),
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: AppColors.mintStrong),
@@ -1611,13 +1648,15 @@ class _Account extends StatelessWidget {
     final state = AppState.instance;
     final user = state.user!;
     final pending = user['status'] == 'PENDING';
-    if(state.isCustomer)return CustomerAccountWorkspace(
+    if(state.isCustomer) {
+      return CustomerAccountWorkspace(
       name:(user['name']??'').toString(),email:(user['email']??'').toString(),
       onOrders:()=>_orders(context),onAddresses:()=>_addresses(context),
       onWallet:()=>Navigator.of(context).push(_primeRoute(const CustomerPrimeCardPage())),
       onSupport:()=>_support(context),onCommercial:()=>_publicSupport(context,topic:'PARTNERSHIP'),
       onLogout:()=>state.logout(),
     );
+    }
 
 
     return SafeArea(
@@ -1684,7 +1723,7 @@ class _Account extends StatelessWidget {
               text:
                   'Seu cadastro está em análise. O acesso operacional será liberado após a aprovação administrativa.',
               background: AppColors.sand,
-              foreground: Color(0xFF946316),
+              foreground: Color(0xFF8C600C),
             ),
           ],
           if (state.isPartner && !pending) ...[
@@ -1770,7 +1809,7 @@ class _Account extends StatelessWidget {
             padding: const EdgeInsets.all(17),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [AppColors.mint, Color(0xFFF6FBF8)],
+                colors: [AppColors.mint, Color(0xFFFAFCFA)],
               ),
               borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(color: AppColors.mintStrong),
@@ -1846,51 +1885,28 @@ class _AccountHero extends StatelessWidget {
   }
 }
 
-void _passwordRecovery(BuildContext context) {
-  final email = TextEditingController();
-
-  showModalBottomSheet<void>(
+// Porto Prime | Recuperação por código v1.
+Future<void> _passwordRecovery(BuildContext context) async {
+  final changed = await _showProfileAccessSheet<bool>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withValues(alpha: .50),
-    builder: (ctx) => _PrimeSheet(
+    builder: (_) => _PrimeSheet(
       children: [
-        const _SheetBrandHeader(
-          icon: AppIcons.lock_reset_rounded,
-          eyebrow: 'RECUPERAR ACESSO',
-          title: 'Redefina sua senha',
-          subtitle:
-              'Informe o e-mail cadastrado para iniciar a recuperação da sua conta.',
-        ),
-        const SizedBox(height: 20),
-        _PremiumField(
-          controller: email,
-          label: 'E-mail da conta',
-          icon: AppIcons.alternate_email_rounded,
-          keyboardType: TextInputType.emailAddress,
-        ),
-        const SizedBox(height: 15),
-        _LoginSubmit(
-          context: ctx,
-          label: 'Continuar recuperação',
-          onSubmit: () async {
-            final result =
-                await AppState.instance.forgotPassword(email.text);
-            if (ctx.mounted) {
-              Navigator.pop(ctx);
-              final message = result['resetToken'] != null
-                  ? 'Solicitação criada. Use o token de desenvolvimento para redefinir sua senha.'
-                  : 'Se o e-mail estiver cadastrado, enviaremos as instruções.';
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: PrimeText(message)),
-              );
-            }
-          },
+        PasswordRecoveryForm(
+          requestCode: AppState.instance.forgotPassword,
+          savePassword: AppState.instance.resetPassword,
         ),
       ],
     ),
-  ).whenComplete(email.dispose);
+  );
+  if (changed == true && context.mounted) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Senha alterada. Entre com a nova senha.')),
+    );
+  }
 }
 
 void _orders(BuildContext context) {
@@ -1900,8 +1916,8 @@ void _orders(BuildContext context) {
 Route<T> _primeRoute<T>(Widget page) => PageRouteBuilder<T>(
       transitionDuration: const Duration(milliseconds: 300),
       reverseTransitionDuration: const Duration(milliseconds: 240),
-      pageBuilder: (_, animation, __) => page,
-      transitionsBuilder: (_, animation, __, child) {
+      pageBuilder: (_, animation, _) => page,
+      transitionsBuilder: (_, animation, _, child) {
         final fade =
             CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
         final slide = Tween<Offset>(

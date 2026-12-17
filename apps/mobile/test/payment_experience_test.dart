@@ -11,6 +11,20 @@ Widget review({bool web=false,bool credit=false,bool submitted=false,String? err
  onReopen:reopen,onBack:back??(){},onHome:(){},onPay:pay??(){},onVerify:(){},onRetry:(){},
  paymentElement:web?const Text('FORMULARIO OFICIAL STRIPE'):null);
 void main(){
+ testWidgets('Review expands without starting a payment',(tester)async{
+  int calls=0,back=0;
+  await tester.pumpWidget(MaterialApp(theme:AppTheme.light,home:review(pay:()=>calls++,back:()=>back++)));
+  expect(find.textContaining('AMBIENTE DE TESTE'),findsOneWidget);
+  expect(find.textContaining('Navegantes'),findsNothing);
+  await tester.tap(find.text('Resumo do pedido'));
+  await tester.pumpAndSettle();
+  expect(find.textContaining('Navegantes'),findsOneWidget);
+  expect(find.text('2× Produto de teste com descrição longa'),findsOneWidget);
+  final edit=find.byTooltip('Revisar endereço e entrega');
+  await tester.ensureVisible(edit);
+  await tester.tap(edit);
+  expect(back,1);expect(calls,0);
+ });
  for(final width in [320.0,390.0,768.0]){
   for(final scale in [1.0,2.0]){
    testWidgets('Clean payment review fits width=$width text=$scale',(tester)async{
@@ -18,7 +32,7 @@ void main(){
     addTearDown(tester.view.resetPhysicalSize);addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(MaterialApp(theme:AppTheme.light,builder:(context,child)=>MediaQuery(data:MediaQuery.of(context).copyWith(textScaler:TextScaler.linear(scale)),child:child!),home:review()));
     await tester.pumpAndSettle();
-    expect(find.text('Pagar com cartão ou carteira'),findsOneWidget);
+    expect(find.text('Continuar com cartão'),findsOneWidget);
     expect(find.text('Boleto'),findsNothing);
     expect(find.text('R\$ 85,50'),findsOneWidget);
     expect(find.byType(TextField),findsNothing);
@@ -29,7 +43,7 @@ void main(){
  testWidgets('Single action delegates directly and preserves back navigation',(tester)async{
   var calls=0,back=0;
   await tester.pumpWidget(MaterialApp(theme:AppTheme.light,home:review(pay:()=>calls++,back:()=>back++)));
-  await tester.tap(find.text('Pagar com cartão ou carteira'));expect(calls,1);
+  await tester.tap(find.text('Continuar com cartão'));expect(calls,1);
   await tester.tap(find.byTooltip('Voltar à entrega e revisão'));expect(back,1);
  });
  testWidgets('Pix selection is on page and action is explicit',(tester)async{
@@ -41,7 +55,7 @@ void main(){
   await tester.pumpAndSettle();
   expect(pixOption.hitTestable(),findsOneWidget);
   await tester.tap(pixOption);await tester.pumpAndSettle();
-  expect(selected,'pix');expect(find.text('Gerar Pix'),findsOneWidget);
+  expect(selected,'pix');expect(find.text('Gerar meu Pix'),findsOneWidget);
   expect(find.byType(BottomSheet),findsNothing);
   expect(find.text('Boleto'),findsNothing);
  });
@@ -49,11 +63,11 @@ void main(){
   await tester.pumpWidget(MaterialApp(theme:AppTheme.light,home:review(web:true)));
   await tester.scrollUntilVisible(find.text('FORMULARIO OFICIAL STRIPE'),250,scrollable:find.byType(Scrollable).first);
   expect(find.text('FORMULARIO OFICIAL STRIPE'),findsOneWidget);
-  expect(find.text('Pagar com cartão ou carteira'),findsNothing);
+  expect(find.text('Continuar com cartão'),findsNothing);
  });
  testWidgets('Submitted payment offers verification rather than another pay action',(tester)async{
   await tester.pumpWidget(MaterialApp(theme:AppTheme.light,home:review(submitted:true,error:'Verifique novamente.')));
-  expect(find.text('Pagar com cartão ou carteira'),findsNothing);
+  expect(find.text('Continuar com cartão'),findsNothing);
   await tester.scrollUntilVisible(find.text('Verificar meu pedido'),250,scrollable:find.byType(Scrollable).first);
   expect(find.text('Verificar meu pedido'),findsOneWidget);
  });

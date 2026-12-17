@@ -158,7 +158,7 @@ class _PrimeCategoryTileState extends State<PrimeCategoryTile> {
                             offset: visual.offset,
                             child: (widget.iconKey == null || widget.iconKey!.isEmpty) && widget.imageUrls.isNotEmpty && widget.imageUrls.first.isNotEmpty
                               ? SizedBox.square(dimension: compact ? 37 : 42, child: Image.network(widget.imageUrls.first,
-                                  fit: BoxFit.contain, errorBuilder: (_, __, ___) => artwork()))
+                                  fit: BoxFit.contain, errorBuilder: (_, _, _) => artwork()))
                               : artwork(),
                           ),
                           if (selected)

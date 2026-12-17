@@ -10,20 +10,22 @@ class CourierDemandNotice extends StatelessWidget {
  final double bonusAmount;
  @override
  Widget build(BuildContext context) {
-  if(compact)return Container(
+  if(compact) {
+    return Container(
    padding:const EdgeInsets.symmetric(horizontal:14,vertical:11),
-   decoration:BoxDecoration(color:const Color(0xFFEAF5EF),borderRadius:BorderRadius.circular(14),
-    border:Border.all(color:const Color(0xFFC8E4D4))),
+   decoration:BoxDecoration(color:const Color(0xFFECF2EF),borderRadius:BorderRadius.circular(14),
+    border:Border.all(color:const Color(0xFFCDEAD8))),
    child:Wrap(spacing:9,runSpacing:5,crossAxisAlignment:WrapCrossAlignment.center,children:[
     const Icon(AppIcons.energy,color:AppColors.ocean700,size:17),
     const PrimeText('Alta demanda',style:TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:AppColors.ink)),
-    PrimeText('+R\$ '+bonusAmount.toStringAsFixed(2).replaceAll('.',','),
+    PrimeText('+R\$ ${bonusAmount.toStringAsFixed(2).replaceAll('.',',')}',
      style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:AppColors.ocean700)),
     const PrimeText('por entrega elegível',style:TextStyle(fontSize:11,color:AppColors.inkSoft)),
    ]));
+  }
   return Semantics(liveRegion:true,container:true,child:Container(
   padding:const EdgeInsets.all(20),
-  decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(20),border:Border.all(color:AppColors.stroke),boxShadow:const [BoxShadow(color:Color(0x080F3B2E),blurRadius:16,offset:Offset(0,4))]),
+  decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(20),border:Border.all(color:AppColors.stroke),boxShadow:const [BoxShadow(color:Color(0x08062F36),blurRadius:16,offset:Offset(0,4))]),
   child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Container(width:38,height:38,decoration:BoxDecoration(color:AppColors.ocean50,borderRadius:BorderRadius.circular(12)),child:const Icon(AppIcons.energy,color:AppColors.ocean700,size:20)),

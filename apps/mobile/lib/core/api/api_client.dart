@@ -43,8 +43,9 @@ class ApiClient {
     final uri = Uri.parse('$baseUrl$path');
     final headers = <String, String>{'Accept': 'application/json'};
     if (body != null) headers['Content-Type'] = 'application/json';
-    if (authenticated && token != null)
+    if (authenticated && token != null) {
       headers['Authorization'] = 'Bearer $token';
+    }
     late http.Response response;
     try {
       if (method == 'POST') {

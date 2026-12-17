@@ -69,7 +69,7 @@ class PrimeSectionHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(child: content),
-          if (action != null) action,
+          ?action,
         ],
       );
     },
@@ -365,7 +365,7 @@ class _PrimeSkeletonState extends State<PrimeSkeleton>
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _controller,
-    builder: (_, __) => Container(
+    builder: (_, _) => Container(
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
@@ -398,8 +398,8 @@ class PrimeStatusPill extends StatelessWidget {
       PrimeStatusTone.success => (AppColors.ocean100, AppColors.ocean800),
       PrimeStatusTone.warning => (AppColors.sand100, AppColors.warning),
       PrimeStatusTone.danger => (AppColors.coral100, AppColors.coral600),
-      PrimeStatusTone.info => (AppColors.sky100, Color(0xFF2B6D89)),
-      PrimeStatusTone.neutral => (Color(0xFFF0F3F1), AppColors.muted),
+      PrimeStatusTone.info => (AppColors.sky100, Color(0xFF006B73)),
+      PrimeStatusTone.neutral => (Color(0xFFECF2EF), AppColors.muted),
     };
 
     return Container(

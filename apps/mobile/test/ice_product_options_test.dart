@@ -12,7 +12,7 @@ void main() {
  test('Each offered type and weight maps to the actual catalogue product', () {
   for (final weight in [3, 6, 10, 20]) {
    for (final type in IceType.values) {
-    final item = product(type.name + weight.toString(), 'Gelo ' + type.label + ' ' + weight.toString() + ' kg');
+    final item = product(type.name + weight.toString(), 'Gelo ${type.label} $weight kg');
     final option = IceProductOption.fromProduct(item)!;
     expect(option.product, same(item));
     expect(option.id, item['id']);
@@ -97,7 +97,7 @@ void main() {
 
  test('Weight-only Admin names expose real pack sizes without guessing their ice type', () {
   for (final weight in [3, 6, 10, 20]) {
-   final item = product('ice' + weight.toString(), 'Gelo ' + weight.toString() + 'KG');
+   final item = product('ice$weight', 'Gelo ${weight}KG');
    expect(icePackageKilograms(item), weight);
    expect(IceProductOption.fromProduct(item), isNull);
   }

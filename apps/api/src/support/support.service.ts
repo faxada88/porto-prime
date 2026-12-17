@@ -1,3 +1,4 @@
+import {completeAccountClosure} from './account-closure.js';
 import {Injectable, BadRequestException, ForbiddenException, NotFoundException} from '@nestjs/common';
 import {PrismaService} from '../prisma/prisma.service.js';
 import {AuthService} from '../auth/auth.service.js';
@@ -17,6 +18,18 @@ export class SupportService {
  private async user(authorization?:string,admin=false){const u=await this.auth.authenticate(authorization,true);if(admin&&u.role!=='ADMIN')throw new ForbiddenException('Acesso exclusivo do atendimento');return u;}
  private async thread(id:string,user:{id:string;role:string}){const thread=await this.db.supportThread.findUnique({where:{id}});if(!thread||user.role!=='ADMIN'&&thread.ownerId!==user.id)throw new NotFoundException('Atendimento não encontrado');return thread;}
  private emit(thread:{id:string;ownerId:string|null},senderRole:string,kind='message'){const payload={threadId:thread.id,senderRole,kind,at:new Date().toISOString()};if(thread.ownerId)this.realtime.emitToUser(thread.ownerId,'support.updated',payload);this.realtime.emitToRole('ADMIN','support.updated',payload);}
+ async closeAccount(body: {threadId?:unknown; verifiedEmail?:unknown; confirm?:unknown}, authorization?:string) {
+   const admin = await this.auth.authenticate(authorization);
+   if(admin.role !== 'ADMIN') throw new ForbiddenException('Acesso exclusivo do administrador.');
+   if(body?.confirm !== true) throw new BadRequestException('Confirme a exclusão definitiva.');
+   const threadId = typeof body.threadId === 'string' ? body.threadId.trim() : '';
+   const verifiedEmail = typeof body.verifiedEmail === 'string' ? body.verifiedEmail.trim().toLowerCase() : '';
+   if(Boolean(threadId) === Boolean(verifiedEmail)) throw new BadRequestException('Informe um protocolo ou e-mail verificado.');
+   const result = await completeAccountClosure(this.db, admin.id, {threadId,verifiedEmail});
+   this.realtime.emitToUser(result.userId,'session.revoked',{reason:'ACCOUNT_REMOVED'});
+   this.realtime.emitToRole('ADMIN','support.updated',{threadId,kind:'status'});
+   return {completed:true};
+ }
  async options(authorization?:string){const u=await this.user(authorization);return {categories:categories[u.role]||[],statuses:['OPEN','IN_PROGRESS','RESOLVED']};}
  async list(authorization:string|undefined,query:Record<string,string>,admin=false){
   const u=await this.user(authorization,admin);const status=['OPEN','IN_PROGRESS','RESOLVED'].includes(query.status)?query.status:undefined;

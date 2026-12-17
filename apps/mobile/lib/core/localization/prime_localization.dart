@@ -19,10 +19,6 @@ class AppLanguage extends ChangeNotifier {
   static const Map<String, Map<String, String>> _curated = {
 "Escaneie o QR Code ou use o Pix Copia e Cola.": {"es":"Escanea el código QR o copia y pega el código Pix.","en":"Scan the QR code or copy and paste the Pix code."},
 "Pagamento à vista. Carteiras digitais em dispositivos compatíveis.": {"es":"Pago único. Billeteras digitales en dispositivos compatibles.","en":"Pay in full. Digital wallets on supported devices."},
-"Ajuda": {"es":"Ayuda","en":"Help"},
-"Ver detalhes do pedido": {"es":"Ver detalles del pedido","en":"View order details"},
-"Pedido entregue às": {"es":"Pedido entregado a las","en":"Order delivered at"},
-"Seu pedido foi entregue": {"es":"Tu pedido ha sido entregado","en":"Your order has been delivered"},
 "Conta bloqueada": {"es": "Cuenta bloqueada", "en": "Account blocked"},
 "Conta suspensa": {"es": "Cuenta suspendida", "en": "Account suspended"},
 "Vamos regularizar sua conta": {"es": "Vamos a regularizar tu cuenta", "en": "Let’s get your account ready"},
@@ -527,8 +523,8 @@ class LanguagePicker extends StatelessWidget {
           if (entry.key == AppLanguage.instance.locale.languageCode)
             const Icon(Icons.check_rounded, size: 20)]))).toList(),
       child: Container(height: 48, padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 9),
-        decoration: BoxDecoration(color: const Color(0xFF004A50), borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFC4D4D6), width: 1.5)),
+        decoration: BoxDecoration(color: const Color(0xFF00434D), borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFA6D6D2), width: 1.5)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Text(flags[AppLanguage.instance.locale.languageCode]!, style: const TextStyle(fontSize: 22)),
           if (!compact) const SizedBox(width: 6),

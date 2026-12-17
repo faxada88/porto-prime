@@ -146,15 +146,9 @@ export class RealtimeGateway
     }
   }
 
-  async handleDisconnect(client: Socket) {
-    const sessionId = client.data.sessionId;
-    if (!sessionId || !client.data.courierId) return;
-    // Another socket of this same session may already have reconnected.
-    if ([...this.server.sockets.sockets.values()].some(socket => socket.id !== client.id && socket.data.sessionId === sessionId)) return;
-    try {
-      await this.prisma.courierDevicePresence.updateMany({ where: { sessionId }, data: { onlineRequested: false } });
-      await this.auth.syncSessionPresence(sessionId);
-    } catch { /* The bounded presence sweep retries after transient DB failures. */ }
+  handleDisconnect(_client: Socket) {
+    // Transport loss is not a sign-out. Live heartbeat leases expire on
+    // their own and resume for the same authorized device after reconnect.
   }
 
   @SubscribeMessage('ping')

@@ -68,12 +68,12 @@ class _IncomingDeliveryOfferSheetState extends State<IncomingDeliveryOfferSheet>
   if(widget.embedded)return card;
   return PopScope(canPop:!_busy,child:Container(
    constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(context).height*.9),
-   decoration:const BoxDecoration(color:Color(0xFFF5F9FA),
+   decoration:const BoxDecoration(color:Color(0xFFF5F8F6),
     borderRadius:BorderRadius.vertical(top:Radius.circular(28))),
    child:SafeArea(top:false,child:SingleChildScrollView(
     padding:const EdgeInsets.fromLTRB(14,12,14,20),
     child:Column(mainAxisSize:MainAxisSize.min,children:[
-     Container(width:38,height:4,decoration:BoxDecoration(color:const Color(0xFFCBDDE2),
+     Container(width:38,height:4,decoration:BoxDecoration(color:const Color(0xFFC7E6DA),
       borderRadius:BorderRadius.circular(4))),
      const SizedBox(height:12),card,
     ]),

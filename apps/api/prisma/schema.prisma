@@ -126,6 +126,8 @@ model User {
   passwordHash String
   role         UserRole
   status       UserStatus @default(ACTIVE)
+  adminDeletedAt DateTime?
+  adminDeletedBy String?
 
   customerProfile CustomerProfile?
   courierProfile  CourierProfile?
@@ -147,6 +149,7 @@ model User {
 
   @@index([role])
   @@index([status])
+  @@index([adminDeletedAt])
 }
 
 model CustomerProfile {
@@ -193,6 +196,10 @@ model CourierProfile {
   requirements CourierRequirement[]
   deliveryOffers  DeliveryOffer[]
   devicePresences CourierDevicePresence[]
+
+  referralCode CourierReferralCode?
+  referralsSent CourierReferral[] @relation("CourierReferrer")
+  referralReceived CourierReferral? @relation("CourierReferred")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -483,6 +490,7 @@ model CourierLedgerEntry {
 }
 
 model Withdrawal {
+  asaasPayout AsaasPayout?
   id        String @id @default(cuid())
   courierId String
 
@@ -772,3 +780,65 @@ model PublicContactMessage {
  @@index([contactId, createdAt, id])
 }
 
+
+// Dedicated sandbox outbox. Existing withdrawals are not enrolled retroactively.
+model AsaasPayout {
+  withdrawalId String @id
+  withdrawal Withdrawal @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
+  requestKey String @unique
+  environment String @default("sandbox")
+  state String @default("QUEUED")
+  transferId String? @unique
+  providerStatus String?
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([state, updatedAt])
+}
+
+// Indique & Ganhe: isolated campaign tables, installed by prisma/referrals.sql.
+model CourierReferralCampaign {
+ id String @id @default("default")
+ enabled Boolean @default(true)
+ inviterCents Int @default(3000)
+ inviteeCents Int @default(2000)
+ target Int @default(20)
+ days Int @default(30)
+ publicApiUrl String @default("")
+ updatedBy String?
+ updatedAt DateTime @default(now()) @db.Timestamptz(6)
+}
+model CourierReferralCode {
+ courierId String @id
+ code String @unique
+ createdAt DateTime @default(now()) @db.Timestamptz(6)
+ courier CourierProfile @relation(fields:[courierId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+}
+model CourierReferral {
+ id String @id
+ inviterId String
+ inviteeId String @unique
+ inviteeCpf String @unique
+ inviterCents Int
+ inviteeCents Int
+ target Int
+ days Int
+ state String @default("PENDING_APPROVAL")
+ progress Int @default(0)
+ reason String?
+ createdAt DateTime @default(now()) @db.Timestamptz(6)
+ approvedAt DateTime? @db.Timestamptz(6)
+ deadline DateTime? @db.Timestamptz(6)
+ paidAt DateTime? @db.Timestamptz(6)
+ checkedAt DateTime @default(now()) @db.Timestamptz(6)
+ inviter CourierProfile @relation("CourierReferrer",fields:[inviterId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ invitee CourierProfile @relation("CourierReferred",fields:[inviteeId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+ @@index([inviterId],map:"CourierReferral_inviter_idx")
+ @@index([state,checkedAt],map:"CourierReferral_worker_idx")
+}
+model CourierReferralAudit {
+ id String @id
+ actorId String
+ config Json
+ createdAt DateTime @default(now()) @db.Timestamptz(6)
+}

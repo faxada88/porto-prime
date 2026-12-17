@@ -176,7 +176,7 @@ export class PaymentsService {
     const params=new URLSearchParams({
       'payment_method_data[type]':'pix',
       'payment_method_data[billing_details][name]':user.name,
-      'payment_method_data[billing_details][email]':user.email,
+      'payment_method_data[billing_details][email]':secret.startsWith('sk_test_') ? 'succeed_immediately@example.com' : user.email,
       'payment_method_data[billing_details][address][country]':'BR',
       'return_url':'portoprime://stripe-redirect',
     });

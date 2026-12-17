@@ -1,7 +1,7 @@
 import '../../../../core/localization/prime_localization.dart';
 import '../../../../core/widgets/prime_brand.dart';
 import '../../../../core/navigation/app_nav.dart';
-import '../../../checkout/presentation/widgets/checkout_progress.dart';
+import '../../../checkout/presentation/widgets/delivery_review.dart';
 import '../../../../core/widgets/customer_credit_selector.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
@@ -62,8 +62,11 @@ class _AddressBookState extends State<AddressBookPage> {
     }
     setState(()=>managing=true);
     try {
-      if(action=='default') await app.updateAddress(address['id'].toString(),{...{for(final k in ['label','street','number','complement','neighborhood','city','state','postalCode']) if(address[k]!=null) k:address[k]},'isDefault':true});
-      else await app.removeAddress(address['id'].toString());
+      if(action=='default') {
+        await app.updateAddress(address['id'].toString(),{...{for(final k in ['label','street','number','complement','neighborhood','city','state','postalCode']) if(address[k]!=null) k:address[k]},'isDefault':true});
+      } else {
+        await app.removeAddress(address['id'].toString());
+      }
       if(selected==address['id'] && action=='remove'){selected=app.addresses.isEmpty?null:app.addresses.first['id'].toString();generation++;quote={};if(widget.selectForCheckout && selected!=null)await _calculate();}
     } catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:PrimeText(PrimeMessages.friendly(e))));}
     finally{if(mounted)setState(()=>managing=false);}
@@ -86,24 +89,41 @@ class _AddressBookState extends State<AddressBookPage> {
     return PopScope(canPop:true,child:Scaffold(backgroundColor:AppColors.canvas,
       appBar:AppBar(title:const PrimeText('Entrega e revisão'),leading:IconButton(tooltip: translateLabel('Voltar ao carrinho'),onPressed:()=>Navigator.of(context).pop(),icon:const Icon(AppIcons.arrowLeft)),actions:[IconButton(tooltip: translateLabel('Voltar ao início'),onPressed:AppNav.instance.home,icon:const Icon(AppIcons.home))]),
       body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:680),child:Column(children:[
-       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(22,12,22,24),children:[
-        const CheckoutProgress(step:1),const SizedBox(height:28),
-        const PrimePageIntro(title:'Qual é o seu destino?',subtitle:'Confirme o endereço, revise sua compra e continue com tranquilidade.',icon:AppIcons.mapPin,label:'ENTREGA / PORTO PRIME'),
-        Row(children:[const Expanded(child:PrimeText('Endereço de entrega',style:TextStyle(fontWeight:FontWeight.w800,fontSize:16))),TextButton.icon(onPressed:preparing||managing?null:()=>_edit(),icon:const Icon(AppIcons.plus,size:17),label:const PrimeText('Adicionar'))]),
+       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,24),children:[
+        const DeliveryHeader(),const SizedBox(height:14),
+
+        Row(children:[const Expanded(child:PrimeText('Endereço de entrega',style:TextStyle(fontWeight:FontWeight.w800,fontSize:17,color:AppColors.ink))),TextButton.icon(onPressed:preparing||managing?null:()=>_edit(),icon:const Icon(AppIcons.plus,size:17),label:const PrimeText('Adicionar'))]),
         if(app.addresses.isEmpty)PrimeEmptyState(icon:AppIcons.mapPin,title:'Seu primeiro endereço',message:'Informe a rua, hotel ou ponto de entrega para calcularmos a rota.',actionLabel:'Adicionar endereço',onAction:()=>_edit()),
-        ...app.addresses.map((raw){final a=Map<String,dynamic>.from(raw as Map);final chosen=a['id']==selected;return Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:chosen?AppColors.ocean50:Colors.white,borderRadius:BorderRadius.circular(AppRadius.md),border:Border.all(color:chosen?AppColors.ocean600:AppColors.stroke,width:chosen?1.5:1)),child:InkWell(borderRadius:BorderRadius.circular(AppRadius.md),onTap:preparing||managing?null:(){setState(()=>selected=a['id'].toString());_calculate();},child:Padding(padding:const EdgeInsets.all(17),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(chosen?AppIcons.check:AppIcons.mapPin,color:chosen?AppColors.ocean700:AppColors.muted,size:22),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[PrimeText('${a['label']??'Entrega'}',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800)),const SizedBox(height:5),PrimeText('${a['street']}, ${a['number']}',style:const TextStyle(height:1.5)),if('${a['complement']??''}'.isNotEmpty)PrimeText('${a['complement']}',style:const TextStyle(color:AppColors.muted,height:1.5)),PrimeText('${a['neighborhood']} · ${a['city']}',style:const TextStyle(fontSize:12,color:AppColors.muted,height:1.5))])),IconButton(tooltip: translateLabel('Editar endereço'),onPressed:preparing||managing?null:()=>_edit(a),icon:const Icon(AppIcons.edit_rounded,size:17))]))));}),
+        ...app.addresses.map((raw){final a=Map<String,dynamic>.from(raw as Map);final chosen=a['id']==selected;return Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(AppRadius.md),border:Border.all(color:chosen?AppColors.ocean600:AppColors.stroke,width:chosen?1.5:1)),child:InkWell(borderRadius:BorderRadius.circular(AppRadius.md),onTap:preparing||managing?null:(){setState(()=>selected=a['id'].toString());_calculate();},child:Padding(padding:const EdgeInsets.fromLTRB(14,16,6,16),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[CircleAvatar(radius:18,backgroundColor:chosen?AppColors.ocean700:AppColors.ocean50,child:Icon(chosen?AppIcons.check:AppIcons.mapPin,color:chosen?Colors.white:AppColors.muted,size:18)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[PrimeText('${a['label']??'Entrega'}',style:const TextStyle(color:AppColors.ink,fontSize:16,fontWeight:FontWeight.w800)),const SizedBox(height:5),PrimeText('${a['street']}, ${a['number']}',style:const TextStyle(color:AppColors.inkSoft,height:1.5,fontWeight:FontWeight.w600)),if('${a['complement']??''}'.isNotEmpty)PrimeText('${a['complement']}',style:const TextStyle(color:AppColors.muted,height:1.5)),PrimeText('${a['neighborhood']} · ${a['city']}',style:const TextStyle(fontSize:12,color:AppColors.muted,height:1.5))])),IconButton(tooltip: translateLabel('Editar endereço'),onPressed:preparing||managing?null:()=>_edit(a),icon:const Icon(Icons.edit_outlined,size:19,color:AppColors.ocean700))]))));}),
         if(loading)const Padding(padding:EdgeInsets.symmetric(vertical:12),child:PrimeSkeleton(height:78,radius:18)),
-        if(!loading&&quote.isNotEmpty)Container(padding:const EdgeInsets.all(17),margin:const EdgeInsets.only(top:8),decoration:BoxDecoration(color:AppColors.ocean900,borderRadius:BorderRadius.circular(AppRadius.md)),child:Row(children:[const Icon(AppIcons.route,color:AppColors.ocean300),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const PrimeText('Entrega Prime',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w800)),const SizedBox(height:5),PrimeText('${quote['distanceKm']??'—'} km por rota · aproximadamente ${quote['durationMinutes']??'—'} min',style:const TextStyle(color:Colors.white70,fontSize:12,height:1.5))])),PrimeText(_money(fee),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:18))])),
+        if(!loading&&quote.isNotEmpty)DeliveryEstimate(quote:quote,fee:_money(fee)),
         if(error!=null)Padding(padding:const EdgeInsets.only(top:14),child:Column(children:[PrimeErrorBanner(message:error!),TextButton.icon(onPressed:preparing?null:_calculate,icon:const Icon(AppIcons.refresh,size:16),label:const PrimeText('Atualizar entrega e tentar novamente'))])),
-        const SizedBox(height:24),
-        Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(AppRadius.lg),border:Border.all(color:AppColors.stroke)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[const Icon(AppIcons.cart,size:20,color:AppColors.ocean700),const SizedBox(width:9),Expanded(child:PrimeText('Sua compra · ${app.cartCount} itens',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:16)))]),const SizedBox(height:14),
-         ...app.cart.entries.map((entry){final product=app.product(entry.key);return Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[PrimeText('${entry.value}×',style:const TextStyle(color:AppColors.ocean700,fontWeight:FontWeight.w800)),const SizedBox(width:10),Expanded(child:PrimeText('${product?['name']??'Produto'}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:13))),const SizedBox(width:10),PrimeText(_money((double.tryParse('${product?['price']}')??0)*entry.value),style:const TextStyle(fontSize:13,fontWeight:FontWeight.w700))]));}),
-         const Padding(padding:EdgeInsets.symmetric(vertical:14),child:Divider(height:1)),CheckoutPriceLine(label:'Produtos',value:_money(app.cartSubtotal)),CheckoutPriceLine(label:'Entrega',value:loading?'Calculando…':quote.isEmpty?'Selecione um endereço':_money(fee)),if(credit>0)CheckoutPriceLine(label:'Saldo Porto Prime escolhido',value:'−${_money(credit)}'),
+        const SizedBox(height:16),
+        Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(AppRadius.lg),border:Border.all(color:AppColors.stroke)),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Row(children:[const Icon(AppIcons.cart,size:20,color:AppColors.ocean700),const SizedBox(width:9),Expanded(child:PrimeText('Sua compra · ${app.cartCount} itens',style:const TextStyle(color:AppColors.ink,fontWeight:FontWeight.w800,fontSize:17)))]),const SizedBox(height:14),
+          ...app.cart.entries.map((entry){
+            final product=app.product(entry.key);
+            final photo=(product?['imageUrl']??'').toString();
+            const placeholder=Icon(AppIcons.package,size:21,color:AppColors.ocean700);
+            return Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(children:[
+              ExcludeSemantics(child:Container(width:44,height:48,clipBehavior:Clip.antiAlias,
+                decoration:BoxDecoration(color:AppColors.ocean50,borderRadius:BorderRadius.circular(12)),
+                child:photo.isEmpty?placeholder:Image.network(photo,fit:BoxFit.cover,cacheWidth:160,errorBuilder:(_,_,_)=>placeholder))),
+              const SizedBox(width:10),
+              Expanded(child:Wrap(alignment:WrapAlignment.spaceBetween,spacing:8,runSpacing:4,children:[
+                PrimeText('${entry.value}×  ${product?['name']??'Produto'}',style:const TextStyle(fontWeight:FontWeight.w600,color:AppColors.inkSoft,fontSize:14)),
+                Text(_money((double.tryParse('${product?['price']}')??0)*entry.value),style:const TextStyle(fontSize:14,color:AppColors.ink,fontWeight:FontWeight.w800)),
+              ])),
+            ]));
+          }),
+          const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Divider(height:1)),
+          ReviewAmount('Produtos',_money(app.cartSubtotal)),
+          ReviewAmount('Entrega',loading?'Calculando…':quote.isEmpty?'Selecione um endereço':_money(fee)),
+          if(credit>0)ReviewAmount('Saldo Porto Prime escolhido','−${_money(credit)}',credit:true),
         ])),
         if(quote.isNotEmpty&&!loading)AbsorbPointer(absorbing:preparing,child:CustomerCreditSelector(available:balance,total:app.cartSubtotal+fee)),
-        const SizedBox(height:8),const Row(children:[Icon(AppIcons.shield,size:16,color:AppColors.ocean700),SizedBox(width:8),Expanded(child:PrimeText('Na próxima etapa, seus dados de pagamento ficam com o Stripe.',style:TextStyle(fontSize:12,color:AppColors.muted,height:1.5)))]),
+        const SizedBox(height:8),if(remaining>0)const Row(children:[Icon(AppIcons.shield,size:16,color:AppColors.ocean700),SizedBox(width:8),Expanded(child:PrimeText('Na próxima etapa, seus dados de pagamento ficam com o Stripe.',style:TextStyle(fontSize:12,color:AppColors.muted,height:1.5)))]),
        ])),
-       Container(padding:const EdgeInsets.fromLTRB(22,16,22,18),decoration:const BoxDecoration(color:Colors.white,border:Border(top:BorderSide(color:AppColors.stroke))),child:Column(mainAxisSize:MainAxisSize.min,children:[CheckoutPriceLine(label:'Total a pagar',value:quote.isEmpty||loading?'—':_money(remaining),strong:true),const SizedBox(height:10),ConstrainedBox(constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 54), child:FilledButton.icon(onPressed:valid?_continueCheckout:null,icon:preparing?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(AppIcons.arrowRight,size:18),label:PrimeText(preparing?'Preparando pagamento…':remaining==0&&quote.isNotEmpty?'Ir para confirmação':'Ir para pagamento seguro'))),const SizedBox(height:7),const PrimeText('Você ainda não será cobrado nesta etapa.',style:TextStyle(fontSize:11,color:AppColors.muted))])),
+       ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(context).height*.4),child:SingleChildScrollView(child:Container(padding:const EdgeInsets.fromLTRB(20,12,20,12),decoration:const BoxDecoration(color:Colors.white,borderRadius:BorderRadius.vertical(top:Radius.circular(26)),boxShadow:[BoxShadow(color:Color(0x14022930),blurRadius:22,offset:Offset(0,-4))]),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[ReviewAmount('Total a pagar',quote.isEmpty||loading?'—':_money(remaining),strong:true),const SizedBox(height:10),ConstrainedBox(constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 54), child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:AppColors.ocean700,foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(17))),onPressed:valid?_continueCheckout:null,icon:preparing?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(AppIcons.lock,size:18),label:PrimeText(preparing?'Preparando pagamento…':remaining==0&&quote.isNotEmpty?'Ir para confirmação':'Ir para pagamento seguro'))),const SizedBox(height:7),const PrimeText('Você ainda não será cobrado nesta etapa.',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:AppColors.muted))])))),
       ]))))));
   }
   @override
@@ -252,8 +272,8 @@ class _AddressEditorState extends State<AddressEditorPage> {
     if(calculating)const Row(children:[SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2,color:AppColors.mint)),SizedBox(width:12),Expanded(child:PrimeText('Calculando rota e valor…',style:TextStyle(color:Colors.white)))])
     else if(quote.isNotEmpty)...[
       Row(children:[const Expanded(child:PrimeText('Taxa de entrega',style:TextStyle(color:Colors.white,fontSize:16))),PrimeText(_money(quote['deliveryFee']),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:28))]),const SizedBox(height:10),
-      PrimeText('${quote['distanceKm']} km de rota · aproximadamente ${quote['durationMinutes']} min',style:const TextStyle(color:Color(0xFFD2E6E3))),
-      if(quote['locationAccuracy']=='STREET_ESTIMATE')const Padding(padding:EdgeInsets.only(top:10),child:PrimeText('Estimativa pelo trecho da rua; número ainda não mapeado.',style:TextStyle(color:Color(0xFFD2E6E3),fontSize:12))),
+      PrimeText('${quote['distanceKm']} km de rota · aproximadamente ${quote['durationMinutes']} min',style:const TextStyle(color:Color(0xFFDCE7E2))),
+      if(quote['locationAccuracy']=='STREET_ESTIMATE')const Padding(padding:EdgeInsets.only(top:10),child:PrimeText('Estimativa pelo trecho da rua; número ainda não mapeado.',style:TextStyle(color:Color(0xFFDCE7E2),fontSize:12))),
       if(app.cart.isNotEmpty)...[const Divider(color:Colors.white24,height:30),Row(children:[const Expanded(child:PrimeText('Total com entrega',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w700))),PrimeText(_money(app.cartSubtotal+(double.tryParse(quote['deliveryFee'].toString())??0)-app.selectedCustomerCredit(double.tryParse(quote['storeCreditBalance'].toString())??0,app.cartSubtotal+(double.tryParse(quote['deliveryFee'].toString())??0))),style:const TextStyle(color:AppColors.mint,fontSize:22,fontWeight:FontWeight.w800))])],
     ]else PrimeText(error??'Preencha rua, número, bairro e CEP. O valor aparece automaticamente aqui.',style:const TextStyle(color:Colors.white,height:1.5)),
     if(error!=null)TextButton(onPressed:saving?null:_calculate,child:const PrimeText('Calcular novamente',style:TextStyle(color:AppColors.mint))),

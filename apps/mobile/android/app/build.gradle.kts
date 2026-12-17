@@ -1,7 +1,28 @@
+
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val signingProperties = Properties()
+val signingPropertiesFile =
+    rootProject.file("../../../porto-prime-signing.properties")
+
+// Read signing credentials from the Windows user directory,
+// outside the Git repository.
+val externalSigningFile = File(
+    System.getProperty("user.home"),
+    "porto-prime-signing.properties"
+)
+
+if (externalSigningFile.exists()) {
+    FileInputStream(externalSigningFile).use {
+        signingProperties.load(it)
+    }
 }
 
 android {
@@ -16,25 +37,27 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.portoprime.porto_prime"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = if (providers.gradleProperty("portoPrimePlay").orNull == "true") "com.portoprime.delivery" else "com.portoprime.porto_prime"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            if (externalSigningFile.exists()) {
+                storeFile = file(signingProperties["storeFile"] as String)
+                storePassword = signingProperties["storePassword"] as String
+                keyAlias = signingProperties["keyAlias"] as String
+                keyPassword = signingProperties["keyPassword"] as String
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
@@ -53,6 +76,4 @@ flutter {
     source = "../.."
 }
 
-dependencies {
-    implementation("androidx.appcompat:appcompat:1.7.1")
-}
+dependencies { implementation("androidx.appcompat:appcompat:1.7.1") }

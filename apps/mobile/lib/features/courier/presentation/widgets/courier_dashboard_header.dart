@@ -53,7 +53,7 @@ class _CourierDashboardHeaderState extends State<CourierDashboardHeader> {
             label: Text(widget.unreadCount > 9 ? '9+' : widget.unreadCount.toString()),
             child: IconButton.filledTonal(onPressed: widget.onNotifications,
               tooltip: translateLabel('Atualizações'),
-              style: IconButton.styleFrom(backgroundColor: const Color(0xFFEDF3F5),
+              style: IconButton.styleFrom(backgroundColor: const Color(0xFFECF2EF),
                 foregroundColor: courierGreen, minimumSize: const Size(44, 44)),
               icon: const Icon(AppIcons.bell, size: 23))),
           const SizedBox(width: 12),
@@ -80,7 +80,7 @@ class _CourierDashboardHeaderState extends State<CourierDashboardHeader> {
               CourierPortrait(photo: widget.photo, size: 46),
               Positioned(right: 0, bottom: 0, child: Container(width: 14, height: 14,
                 decoration: BoxDecoration(shape: BoxShape.circle,
-                  color: widget.online ? const Color(0xFF159447) : const Color(0xFF83939B),
+                  color: widget.online ? const Color(0xFF25895C) : const Color(0xFF4E9495),
                   border: Border.all(color: Colors.white, width: 2.5)))),
             ]))),
         ]),
@@ -128,7 +128,7 @@ class _CourierDashboardHeaderState extends State<CourierDashboardHeader> {
             namePainter.dispose();
             final stacked = nameWidth + controlWidth + 12 > box.maxWidth;
             const hello = PrimeText('Olá,', style: TextStyle(fontSize: 13, height: 1.3,
-              color: Color(0xFF56707D)));
+              color: Color(0xFF006B73)));
             final nameLine = Text('$name 👋', softWrap: true, style: nameStyle);
             Widget control({bool caption = false}) => CourierReferenceAvailability(
               online: widget.online, active: false, changing: _changing, showCaption: caption,
@@ -202,8 +202,8 @@ class _CourierReferenceAvailabilityState extends State<CourierReferenceAvailabil
             onTapDown: _enabled ? (_) => _press(true) : null,
             onTapCancel: _enabled ? () => _press(false) : null,
             enableFeedback: false, splashFactory: NoSplash.splashFactory,
-            highlightColor: Colors.transparent, focusColor: const Color(0x18073E43),
-            hoverColor: const Color(0x08073E43),
+            highlightColor: Colors.transparent, focusColor: const Color(0x1800434D),
+            hoverColor: const Color(0x0800434D),
             borderRadius: BorderRadius.circular(40),
             child: LayoutBuilder(builder: (context, box) {
               final label = on ? 'ONLINE' : 'OFFLINE';
@@ -219,29 +219,29 @@ class _CourierReferenceAvailabilityState extends State<CourierReferenceAvailabil
                 duration: duration, height: height,
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(40),
                   gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                    colors: on ? const [Color(0xFF00968A), Color(0xFF00636C)]
-                      : const [Color(0xFFE5EEF0), Color(0xFFD8E4E7)]),
-                  border: Border.all(color: on ? const Color(0xFF6AC7BF) : const Color(0xFFCADCDE), width: .8),
-                  boxShadow: [BoxShadow(color: on ? const Color(0x26077778) : const Color(0x0A305D64),
+                    colors: on ? const [Color(0xFF4E9495), Color(0xFF006B73)]
+                      : const [Color(0xFFECF2EF), Color(0xFFDCE7E2)]),
+                  border: Border.all(color: on ? const Color(0xFF75AEAA) : const Color(0xFFC7E6DA), width: .8),
+                  boxShadow: [BoxShadow(color: on ? const Color(0x26006B73) : const Color(0x0A005563),
                     blurRadius: on ? 16 : 10, offset: const Offset(0, 4))]),
                 child: Stack(children: [
                   AnimatedPositionedDirectional(duration: duration, curve: Curves.easeOutCubic,
                     start: on ? 12 : 44, end: on ? 44 : 12, top: 0, bottom: 0,
                     child: Center(child: AnimatedDefaultTextStyle(duration: duration,
-                      style: style.copyWith(color: on ? Colors.white : const Color(0xFF496770)),
+                      style: style.copyWith(color: on ? Colors.white : const Color(0xFF006B73)),
                       child: PrimeText(label, textAlign: TextAlign.center)))),
                   Positioned.fill(child: Padding(padding: const EdgeInsets.all(6),
                     child: AnimatedAlign(duration: duration, curve: const PrimeNavigationSpring(),
                       alignment: on ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                       child: Container(key: CourierReferenceAvailability.thumbKey, width: 34, height: 34,
                         decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle,
-                          border: Border.all(color: on ? const Color(0xFFCEF1E8) : const Color(0xFFEEF4F5)),
-                          boxShadow: const [BoxShadow(color: Color(0x18344950), blurRadius: 8, offset: Offset(0, 2))]),
+                          border: Border.all(color: on ? const Color(0xFFE2F2EE) : const Color(0xFFECF2EF)),
+                          boxShadow: const [BoxShadow(color: Color(0x18005563), blurRadius: 8, offset: Offset(0, 2))]),
                         child: Center(child: AnimatedSwitcher(duration: reduce ? Duration.zero : const Duration(milliseconds: 140),
                           child: widget.changing ? const SizedBox(key: ValueKey('pending'), width: 16, height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2, color: courierGreen))
                             : on ? const SizedBox(key: ValueKey('on'), width: 16, height: 16)
-                              : const Icon(AppIcons.power, key: ValueKey('off'), size: 17, color: Color(0xFF64828A)))))))),
+                              : const Icon(AppIcons.power, key: ValueKey('off'), size: 17, color: Color(0xFF16858B)))))))),
                 ]));
             })))))),
       if (widget.showCaption) ...[const SizedBox(height: 5),
@@ -256,10 +256,10 @@ class CourierAvailabilityCaption extends StatelessWidget {
   final bool online, active;
   @override Widget build(BuildContext context) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle,
-          color: online || active ? const Color(0xFF00B184) : const Color(0xFF8CA1AA))),
+          color: online || active ? const Color(0xFF75AEAA) : const Color(0xFF75AEAA))),
         const SizedBox(width: 5),
         Flexible(child: PrimeText(active ? 'Em entrega' : online ? 'Recebendo entregas' : 'Toque para ficar online',
-          textAlign: TextAlign.center, style: const TextStyle(fontSize: 9.5, height: 1.4, color: Color(0xFF456E73)))),
+          textAlign: TextAlign.center, style: const TextStyle(fontSize: 9.5, height: 1.4, color: Color(0xFF006B73)))),
       ]);
 }
 
@@ -272,7 +272,7 @@ class _CourierBrand extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text.rich(TextSpan(children: [
           TextSpan(text: 'PORTO ', style: TextStyle(color: courierGreen)),
-          TextSpan(text: 'PRIME', style: TextStyle(color: Color(0xFFDDA839))),
+          TextSpan(text: 'PRIME', style: TextStyle(color: Color(0xFFD7A02C))),
         ]), style: TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w800)),
         SizedBox(height: 3),
         Text('D E L I V E R Y', style: TextStyle(fontSize: 7,
@@ -288,12 +288,12 @@ class _CrownPainter extends CustomPainter {
     final crown = Path()..moveTo(2, 10)..lineTo(8, 15)..lineTo(15, 2)
       ..lineTo(22, 15)..lineTo(28, 10)..lineTo(25, 24)..lineTo(5, 24)..close();
     canvas.drawPath(crown, Paint()..shader = const LinearGradient(
-      colors: [Color(0xFFFFDA75), Color(0xFFD99622)])
+      colors: [Color(0xFFFCECC4), Color(0xFFD7A02C)])
       .createShader(const Rect.fromLTWH(0, 0, 30, 28)));
     canvas.drawPath(Path()..moveTo(8, 15)..lineTo(15, 2)..lineTo(15, 24)..lineTo(5, 24)..close(),
-      Paint()..color = const Color(0xFFFFE5A2).withValues(alpha: .35));
+      Paint()..color = const Color(0xFFFCECC4).withValues(alpha: .35));
     canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(5, 26, 20, 3),
-      const Radius.circular(1.5)), Paint()..color = const Color(0xFFE5AC37));
+      const Radius.circular(1.5)), Paint()..color = const Color(0xFFD7A02C));
     canvas.restore();
   }
   @override bool shouldRepaint(covariant _CrownPainter oldDelegate) => false;

@@ -65,11 +65,15 @@ class _CourierAssignedDeliveryState extends State<CourierAssignedDelivery> {
         opened = await launchUrl(Uri.https('www.openstreetmap.org', '/search', {'query': query}),
           mode: LaunchMode.externalApplication);
       }
-      if (!opened && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: PrimeText(phone ? 'Não foi possível abrir o telefone.' : 'Não foi possível abrir o aplicativo de mapas.')));
+      }
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: PrimeText(phone ? 'Não foi possível abrir o telefone.' : 'Não foi possível abrir o aplicativo de mapas.')));
+      }
     } finally { if (mounted) setState(() => _opening = false); }
   }
 
@@ -90,9 +94,9 @@ class _CourierAssignedDeliveryState extends State<CourierAssignedDelivery> {
     final earnings = double.tryParse((widget.order['courierEarnings'] ?? widget.order['deliveryFee'] ?? '').toString());
     String metric(dynamic raw, String unit) {
       final value = double.tryParse(raw?.toString() ?? '');
-      return value == null ? '—' : value.toStringAsFixed(unit == 'km' ? 1 : 0).replaceAll('.', ',') + ' ' + unit;
+      return value == null ? '—' : '${value.toStringAsFixed(unit == 'km' ? 1 : 0).replaceAll('.', ',')} $unit';
     }
-    final amount = earnings == null ? '—' : 'R\$ ' + earnings.toStringAsFixed(2).replaceAll('.', ',');
+    final amount = earnings == null ? '—' : 'R\$ ${earnings.toStringAsFixed(2).replaceAll('.', ',')}';
     final busy = widget.busy || _opening;
     final helper = pickup ? 'Confira os produtos antes de confirmar.' : moving
       ? 'Peça o PIN ao cliente para finalizar.' : 'Inicie a rota para o cliente acompanhar.';
@@ -100,7 +104,7 @@ class _CourierAssignedDeliveryState extends State<CourierAssignedDelivery> {
     Widget routeButton() => OutlinedButton(
       onPressed: busy ? null : canNavigate ? () => _open() : widget.onDetails,
       style: OutlinedButton.styleFrom(foregroundColor: courierGreen,
-        backgroundColor: const Color(0xFFF0F8F6), side: const BorderSide(color: Color(0xFFD4E8E3)),
+        backgroundColor: const Color(0xFFF5F8F6), side: const BorderSide(color: Color(0xFFDCE7E2)),
         minimumSize: const Size(44, 50), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -115,7 +119,7 @@ class _CourierAssignedDeliveryState extends State<CourierAssignedDelivery> {
     Widget phoneButton() => OutlinedButton(
       onPressed: busy ? null : () => _open(phone: true),
       style: OutlinedButton.styleFrom(foregroundColor: courierInk,
-        side: const BorderSide(color: Color(0xFFD9E4E7)),
+        side: const BorderSide(color: Color(0xFFDCE7E2)),
         minimumSize: const Size(44, 50), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -126,8 +130,8 @@ class _CourierAssignedDeliveryState extends State<CourierAssignedDelivery> {
 
     return Container(padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: const Color(0xFFDCE8EB)),
-        boxShadow: const [BoxShadow(color: Color(0x060B4147), blurRadius: 20, offset: Offset(0, 6))]),
+        border: Border.all(color: const Color(0xFFDCE7E2)),
+        boxShadow: const [BoxShadow(color: Color(0x0600434D), blurRadius: 20, offset: Offset(0, 6))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _DeliveryProgress(status: status),
         const SizedBox(height: 24),
@@ -136,12 +140,12 @@ class _CourierAssignedDeliveryState extends State<CourierAssignedDelivery> {
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               PrimeText(pickup ? 'Retirada em' : moving ? 'Entregando para' : 'Destino da entrega',
-                style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF5B7580))),
+                style: const TextStyle(fontSize: 12, height: 1.4, color: Color(0xFF16858B))),
               const SizedBox(height: 6),
               Text(title, style: const TextStyle(fontSize: 23, height: 1.25,
                 fontWeight: FontWeight.w800, letterSpacing: -.6, color: courierInk)),
               const SizedBox(height: 10),
-              PrimeText(detail, style: const TextStyle(fontSize: 14, height: 1.55, color: Color(0xFF4E6875))),
+              PrimeText(detail, style: const TextStyle(fontSize: 14, height: 1.55, color: Color(0xFF006B73))),
             ]))),
         const SizedBox(height: 20),
         LayoutBuilder(builder: (context, box) {
@@ -156,7 +160,7 @@ class _CourierAssignedDeliveryState extends State<CourierAssignedDelivery> {
               ]);
         }),
         const Padding(padding: EdgeInsets.symmetric(vertical: 21),
-          child: Divider(height: 1, color: Color(0xFFE8EFF1))),
+          child: Divider(height: 1, color: Color(0xFFECF2EF))),
         _DeliveryMetrics(distance: metric(widget.order['routeDistanceKm'], 'km'),
           duration: metric(widget.order['routeDurationMinutes'], 'min'), amount: amount),
         const SizedBox(height: 22),
@@ -176,7 +180,7 @@ class _CourierAssignedDeliveryState extends State<CourierAssignedDelivery> {
         if (status != 'DELIVERED') ...[
           const SizedBox(height: 11),
           PrimeText(helper, textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11.5, height: 1.5, color: Color(0xFF67808B))),
+            style: const TextStyle(fontSize: 11.5, height: 1.5, color: Color(0xFF16858B))),
         ],
       ]));
   }
@@ -193,16 +197,16 @@ class _DeliveryMetrics extends StatelessWidget {
         PrimeText(value, style: TextStyle(fontSize: 16, height: 1.35,
           fontWeight: FontWeight.w800, color: earnings ? courierGreen : courierInk)),
         const SizedBox(height: 5),
-        PrimeText(label, style: const TextStyle(fontSize: 10.5, height: 1.4, color: Color(0xFF67808B))),
+        PrimeText(label, style: const TextStyle(fontSize: 10.5, height: 1.4, color: Color(0xFF16858B))),
       ]));
     final items = [item(distance, 'Distância'), item(duration, 'Tempo estimado'),
       item(amount, 'Valor da entrega', earnings: true)];
     return Container(padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFFF5F8F9), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: const Color(0xFFF5F8F6), borderRadius: BorderRadius.circular(16)),
       child: large ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0) const Padding(padding: EdgeInsets.symmetric(vertical: 8),
-            child: Divider(height: 1, color: Color(0xFFE4ECEF))), items[i],
+            child: Divider(height: 1, color: Color(0xFFECF2EF))), items[i],
         ],
       ]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (var i = 0; i < items.length; i++) ...[
@@ -224,12 +228,12 @@ class _DeliveryProgress extends StatelessWidget {
         Expanded(child: Semantics(selected: i == stage, child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(height: 4, decoration: BoxDecoration(borderRadius: BorderRadius.circular(3),
-            color: i <= stage ? const Color(0xFF079580) : const Color(0xFFE1EAED))),
+            color: i <= stage ? const Color(0xFF4E9495) : const Color(0xFFDCE7E2))),
           const SizedBox(height: 9),
           PrimeText(labels[i], textAlign: TextAlign.center,
             style: TextStyle(fontSize: 10.5, height: 1.4,
               fontWeight: i == stage ? FontWeight.w800 : FontWeight.w500,
-              color: i == stage ? courierGreen : const Color(0xFF718690))),
+              color: i == stage ? courierGreen : const Color(0xFF4E9495))),
         ]))),
       ],
     ]);

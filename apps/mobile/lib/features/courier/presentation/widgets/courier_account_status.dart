@@ -12,8 +12,7 @@ String _courierRequestDate(dynamic value) {
   if (parsed == null) return 'Solicitação recente';
   final local = parsed.toLocal();
   String two(int number) => number.toString().padLeft(2, '0');
-  return two(local.day) + '/' + two(local.month) + '/' +
-      local.year.toString() + ', ' + two(local.hour) + ':' + two(local.minute);
+  return '${two(local.day)}/${two(local.month)}/${local.year}, ${two(local.hour)}:${two(local.minute)}';
 }
 
 /// Restricted accounts retain their authenticated identity and recovery channel.
@@ -83,18 +82,18 @@ class _CourierAccountStatusState extends State<CourierAccountStatus> {
     });
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D252D),
+      backgroundColor: const Color(0xFF062F36),
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
         centerTitle: false,
         title: const Row(children: [
-          Icon(Icons.workspace_premium_outlined, color: Color(0xFF063A41), size: 24),
+          Icon(Icons.workspace_premium_outlined, color: Color(0xFF00434D), size: 24),
           SizedBox(width: 8),
           Expanded(
             child: PrimeText('PORTO PRIME',
-              style: TextStyle(color: Color(0xFF063A41), fontSize: 14,
+              style: TextStyle(color: Color(0xFF00434D), fontSize: 14,
                 fontWeight: FontWeight.w900, letterSpacing: .4)),
           ),
         ]),
@@ -102,7 +101,7 @@ class _CourierAccountStatusState extends State<CourierAccountStatus> {
           IconButton(
             tooltip: 'Sair da conta',
             onPressed: state.logout,
-            icon: const Icon(Icons.logout_outlined, color: Color(0xFF0B4149)),
+            icon: const Icon(Icons.logout_outlined, color: Color(0xFF00434D)),
           ),
         ],
       ),
@@ -119,7 +118,7 @@ class _CourierAccountStatusState extends State<CourierAccountStatus> {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFFD9F5F3), Color(0xFFBCE9EF), Color(0xFFF5E6B8)],
+                  colors: [Color(0xFFE2F2EE), Color(0xFFC7E6DA), Color(0xFFFCECC4)],
                 ),
               ),
               child: Column(
@@ -127,20 +126,20 @@ class _CourierAccountStatusState extends State<CourierAccountStatus> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const PrimeText('DOCUMENTAÇÃO',
-                    style: TextStyle(color: Color(0xFF008A76), fontSize: 11,
+                    style: TextStyle(color: Color(0xFF16858B), fontSize: 11,
                       fontWeight: FontWeight.w900, letterSpacing: 1.3)),
                   const SizedBox(height: 17),
                   PrimeText(
                     blocked ? 'Sua conta está bloqueada' :
                     suspended ? 'Sua conta está suspensa' :
                     'Seu cadastro está em análise',
-                    style: const TextStyle(color: Color(0xFF073B42),
+                    style: const TextStyle(color: Color(0xFF00434D),
                       fontSize: 27, height: 1.13, fontWeight: FontWeight.w900,
                       letterSpacing: -.65),
                   ),
                   const SizedBox(height: 15),
                   const PrimeText('Acompanhe as solicitações da equipe por aqui.',
-                    style: TextStyle(color: Color(0xFF416F79),
+                    style: TextStyle(color: Color(0xFF006B73),
                       fontSize: 12, height: 1.55)),
                 ],
               ),
@@ -178,16 +177,16 @@ class _CourierAccountStatusState extends State<CourierAccountStatus> {
                           ),
                           child: Column(children: [
                             const Icon(Icons.hourglass_top_rounded,
-                              size: 32, color: Color(0xFF087E70)),
+                              size: 32, color: Color(0xFF16858B)),
                             const SizedBox(height: 12),
                             const PrimeText('Sua candidatura está em análise.',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 16,
-                                fontWeight: FontWeight.w800, color: Color(0xFF103B45))),
+                                fontWeight: FontWeight.w800, color: Color(0xFF00434D))),
                             const SizedBox(height: 8),
                             const PrimeText('Nenhuma documentação adicional foi solicitada.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 12, color: Color(0xFF69838D))),
+                              style: TextStyle(fontSize: 12, color: Color(0xFF16858B))),
                             const SizedBox(height: 17),
                             OutlinedButton.icon(
                               onPressed: () => Navigator.of(context).push(
@@ -208,12 +207,12 @@ class _CourierAccountStatusState extends State<CourierAccountStatus> {
                         Row(mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(actionable ? Icons.sync_rounded : Icons.check_circle_outline,
-                              color: const Color(0xFFB2D4D3), size: 15),
+                              color: const Color(0xFFA6D6D2), size: 15),
                             const SizedBox(width: 7),
                             const Flexible(child: PrimeText(
                               'Atualizações automáticas quando houver conexão',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Color(0xFFB2D4D3),
+                              style: TextStyle(color: Color(0xFFA6D6D2),
                                 fontSize: 10, height: 1.4))),
                           ],
                         ),
@@ -288,8 +287,8 @@ class _RequirementCardState extends State<_RequirementCard> {
     final open = status == 'OPEN';
     final when = _courierRequestDate(widget.requirement['requestedAt']);
 
-    const ink = Color(0xFF12384B);
-    const teal = Color(0xFF093F45);
+    const ink = Color(0xFF00434D);
+    const teal = Color(0xFF00434D);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
@@ -297,7 +296,7 @@ class _RequirementCardState extends State<_RequirementCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0xFFF4DBB4)),
+        border: Border.all(color: const Color(0xFFFCECC4)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
@@ -306,7 +305,7 @@ class _RequirementCardState extends State<_RequirementCard> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               const Icon(Icons.warning_amber_rounded,
-                size: 22, color: Color(0xFFC1790D)),
+                size: 22, color: Color(0xFFB97519)),
               const SizedBox(width: 10),
               Expanded(child: PrimeText(
                 isAnswered ? 'Resposta enviada para análise' :
@@ -329,24 +328,24 @@ class _RequirementCardState extends State<_RequirementCard> {
                 height: 1.35, fontWeight: FontWeight.w800)),
             const SizedBox(height: 13),
             PrimeText(widget.requirement['description']?.toString() ?? '',
-              style: const TextStyle(color: Color(0xFF68849A),
+              style: const TextStyle(color: Color(0xFF16858B),
                 fontSize: 12, height: 1.55)),
             if (isAnswered) ...[
               const SizedBox(height: 17),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F7EF),
+                  color: const Color(0xFFE7F5EC),
                   borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: const Color(0xFFD1EADC)),
+                  border: Border.all(color: const Color(0xFFCDEAD8)),
                 ),
                 child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Icon(Icons.check_circle_rounded, size: 22,
-                    color: Color(0xFF10836D)),
+                    color: Color(0xFF16858B)),
                   SizedBox(width: 10),
                   Expanded(child: PrimeText(
                     'Resposta recebida! A equipe está conferindo o documento.',
-                    style: TextStyle(color: Color(0xFF176F61),
+                    style: TextStyle(color: Color(0xFF006B73),
                       fontSize: 12, height: 1.5, fontWeight: FontWeight.w700))),
                 ]),
               ),
@@ -371,9 +370,9 @@ class _RequirementCardState extends State<_RequirementCard> {
                 Container(
                   padding: const EdgeInsets.all(13),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF4F8F9),
+                    color: const Color(0xFFF5F8F6),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFDCE8EB)),
+                    border: Border.all(color: const Color(0xFFDCE7E2)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -383,7 +382,7 @@ class _RequirementCardState extends State<_RequirementCard> {
                           fontSize: 13, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 6),
                       const PrimeText('Explique a correção e anexe uma foto, se solicitada.',
-                        style: TextStyle(color: Color(0xFF718B9A),
+                        style: TextStyle(color: Color(0xFF4E9495),
                           fontSize: 11, height: 1.5)),
                       const SizedBox(height: 13),
                       TextField(
@@ -401,17 +400,17 @@ class _RequirementCardState extends State<_RequirementCard> {
                           contentPadding: const EdgeInsets.all(12),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: Color(0xFFD4E3E8))),
+                            borderSide: const BorderSide(color: Color(0xFFC7E6DA))),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: Color(0xFF087E70))),
+                            borderSide: const BorderSide(color: Color(0xFF16858B))),
                         ),
                       ),
                       OutlinedButton.icon(
                         onPressed: busy ? null : attach,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: teal,
-                          side: const BorderSide(color: Color(0xFFBFD6D7)),
+                          side: const BorderSide(color: Color(0xFFA6D6D2)),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(9)),
                         ),
@@ -457,7 +456,7 @@ class _RequirementCardState extends State<_RequirementCard> {
                       TextButton(
                         onPressed: busy ? null : () => setState(() => editing = false),
                         child: const PrimeText('Voltar',
-                          style: TextStyle(color: Color(0xFF5A7785), fontSize: 11)),
+                          style: TextStyle(color: Color(0xFF16858B), fontSize: 11)),
                       ),
                     ],
                   ),
@@ -480,9 +479,9 @@ class _RequirementCardState extends State<_RequirementCard> {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SupportPage())),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF1B505C),
-                backgroundColor: const Color(0xFFF7FAFA),
-                side: const BorderSide(color: Color(0xFFB8D1D6)),
+                foregroundColor: const Color(0xFF005563),
+                backgroundColor: const Color(0xFFFAFCFA),
+                side: const BorderSide(color: Color(0xFFA6D6D2)),
                 minimumSize: const Size.fromHeight(44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(9)),

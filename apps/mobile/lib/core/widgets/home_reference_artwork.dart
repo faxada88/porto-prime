@@ -33,7 +33,7 @@ class _HomeReferenceArtworkState extends State<HomeReferenceArtwork> {
     listener = ImageStreamListener((value, _) {
       if (!mounted) { value.dispose(); return; }
       setState(() { info?.dispose(); info = value; });
-    }, onError: (Object _, StackTrace? __) {});
+    }, onError: (Object _, StackTrace? _) {});
     stream!.addListener(listener!);
   }
   @override void dispose() {

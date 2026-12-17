@@ -14,8 +14,11 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
     required this.error,
     required this.onCancel,
     required this.onSubmit,
+    this.summary,
+    this.history,
   });
 
+  final Widget? summary, history;
   final double availableBalance;
   final TextEditingController amountController, pixController;
   final String? pixType, error;
@@ -24,12 +27,16 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
   final VoidCallback onCancel;
   final Future<void> Function() onSubmit;
 
-  static const ink = Color(0xFF092B44);
-  static const muted = Color(0xFF607A8E);
-  static const teal = Color(0xFF006B7C);
-  static const line = Color(0xFFD7E7F1);
-  String money(double value) =>
-    'R\$ ' + value.toStringAsFixed(2).replaceAll('.', ',');
+  static const ink = Color(0xFF062F36);
+  static const muted = Color(0xFF16858B);
+  static const teal = Color(0xFF006B73);
+  static const line = Color(0xFFDCE7E2);
+  String money(double value) {
+    final parts = value.toStringAsFixed(2).split('.');
+    final whole = parts[0].replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.');
+    return 'R\$ $whole,${parts[1]}';
+  }
 
   void choose(double value) {
     if (loading || value <= 0) return;
@@ -41,8 +48,8 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
   InputDecoration field(String hint, IconData icon, {String? prefix}) =>
       InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF7A91A4), fontSize: 15),
-        filled: true, fillColor: const Color(0xFFF7FBFD),
+        hintStyle: const TextStyle(color: Color(0xFF4E9495), fontSize: 15),
+        filled: true, fillColor: const Color(0xFFFAFCFA),
         prefixText: prefix,
         prefixStyle: const TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 16),
         prefixIcon: Icon(icon, size: 21, color: ink),
@@ -52,7 +59,7 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: line, width: 1.3)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: Color(0xFF0EA9B5), width: 1.8)),
+          borderSide: const BorderSide(color: Color(0xFF75AEAA), width: 1.8)),
       );
 
   @override
@@ -75,6 +82,10 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Center(child: Container(width: 48, height: 5,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(color: const Color(0xFFDCE7E2),
+                  borderRadius: BorderRadius.circular(9)))),
               Row(children: [
                 const _PrimeBrand(),
                 const Spacer(),
@@ -82,36 +93,24 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
                   tooltip: 'Fechar', icon: const Icon(Icons.close_rounded,
                   color: ink, size: 26)),
               ]),
-              const SizedBox(height: 22),
-              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                const Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Solicitar saque', style: TextStyle(fontFamily: 'Manrope',
-                      fontSize: 27, fontWeight: FontWeight.w800, color: ink,
-                      height: 1.18, letterSpacing: -1)),
-                    SizedBox(height: 10),
-                    Text('Transfira seus ganhos para sua conta via Pix.',
-                      style: TextStyle(fontFamily: 'Manrope', fontSize: 13,
-                        height: 1.5, color: muted, fontWeight: FontWeight.w500)),
-                  ],
-                )),
-                const SizedBox(width: 5),
-                const SizedBox(width: 128, height: 116,
-                  child: CustomPaint(painter: _WalletPainter())),
-              ]),
-              const SizedBox(height: 17),
+              const SizedBox(height: 14),
+              const Text('Minha carteira', style: TextStyle(
+                fontSize: 25, fontWeight: FontWeight.w800, color: ink)),
+              const SizedBox(height: 5),
+              const Text('Seu saldo e seus saques, em um só lugar.',
+                style: TextStyle(fontSize: 13, color: muted)),
+              const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFE9FBFA), Color(0xFFD8F3EF)]),
-                  border: Border.all(color: const Color(0xFFCDEEE8)),
+                    colors: [Color(0xFFF5F8F6), Color(0xFFE2F2EE)]),
+                  border: Border.all(color: const Color(0xFFDCE7E2)),
                 ),
                 child: Row(children: [
                   Container(width: 51, height: 51,
-                    decoration: BoxDecoration(color: const Color(0xFF00A88D),
+                    decoration: BoxDecoration(color: const Color(0xFF4E9495),
                       borderRadius: BorderRadius.circular(15)),
                     child: const Icon(Icons.account_balance_wallet_rounded,
                       size: 27, color: Colors.white)),
@@ -121,17 +120,20 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
                     children: [
                       const Text('Saldo disponível', style: TextStyle(
                         fontFamily: 'Manrope', fontSize: 13,
-                        fontWeight: FontWeight.w600, color: Color(0xFF395968))),
+                        fontWeight: FontWeight.w600, color: Color(0xFF005563))),
                       FittedBox(fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(money(availableBalance), style: const TextStyle(
                           fontFamily: 'Manrope', fontSize: 26, letterSpacing: -.8,
-                          fontWeight: FontWeight.w800, color: Color(0xFF006D61)))),
+                          fontWeight: FontWeight.w800, color: Color(0xFF006B73)))),
                     ],
                   )),
                 ]),
               ),
               const SizedBox(height: 22),
+              if (summary != null) ...[
+                summary!, const SizedBox(height: 16),
+              ],
               const _FieldLabel('Valor do saque'),
               const SizedBox(height: 8),
               TextField(controller: amountController,
@@ -145,7 +147,7 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
               const SizedBox(height: 11),
               ValueListenableBuilder<TextEditingValue>(
                 valueListenable: amountController,
-                builder: (_, value, __) {
+                builder: (_, value, _) {
                   final options = <(String, double)>[
                     ('R\$ 50,00', 50), ('R\$ 100,00', 100),
                     ('R\$ 200,00', 200), ('Máximo', availableBalance),
@@ -160,8 +162,8 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
                         final enabled = !loading && amount > 0 &&
                           amount <= availableBalance;
                         return Material(
-                          color: selected ? const Color(0xFF07AFB9) :
-                            const Color(0xFFE7F6FC),
+                          color: selected ? const Color(0xFF75AEAA) :
+                            const Color(0xFFEDF7F3),
                           borderRadius: BorderRadius.circular(15),
                           child: InkWell(
                             onTap: enabled ? () => choose(amount) : null,
@@ -216,12 +218,12 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(19),
                   gradient: const LinearGradient(colors: [
-                    Color(0xFFF0FAFE), Color(0xFFE5F7FC)])),
+                    Color(0xFFF5F8F6), Color(0xFFEDF7F3)])),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.verified_user_rounded,
-                      color: Color(0xFF00A58D), size: 29),
+                      color: Color(0xFF4E9495), size: 29),
                     SizedBox(width: 13),
                     Expanded(child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,12 +251,12 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
                     fontWeight: FontWeight.w600))),
               ],
               const SizedBox(height: 22),
-              SizedBox(height: 57,
+              ConstrainedBox(constraints: const BoxConstraints(minHeight: 57),
                 child: FilledButton.icon(
                   onPressed: loading ? null : () => onSubmit(),
                   style: FilledButton.styleFrom(
                     backgroundColor: teal, foregroundColor: Colors.white,
-                    disabledBackgroundColor: const Color(0xFF84B5BA),
+                    disabledBackgroundColor: const Color(0xFF75AEAA),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(19))),
@@ -268,6 +270,10 @@ class CourierWithdrawalRequestPanel extends StatelessWidget {
                       fontSize: 15, fontWeight: FontWeight.w800)),
                 ),
               ),
+              if (history != null) ...[
+                const SizedBox(height: 18),
+                history!,
+              ],
             ],
           ),
         ),
@@ -298,11 +304,11 @@ class _PrimeBrand extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Porto Prime', style: TextStyle(fontFamily: 'Manrope',
-            fontWeight: FontWeight.w800, color: Color(0xFF092B44),
+            fontWeight: FontWeight.w800, color: Color(0xFF062F36),
             fontSize: 17, letterSpacing: -.7)),
           Text('D E L I V E R Y', style: TextStyle(fontFamily: 'Manrope',
             fontSize: 8, fontWeight: FontWeight.w800,
-            color: Color(0xFF55788A))),
+            color: Color(0xFF16858B))),
         ]),
     ]);
 }
@@ -313,18 +319,18 @@ class _PrimeMark extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     canvas.drawCircle(Offset(w * .47, h * .46), w * .40,
-      Paint()..color = const Color(0xFFFFCF5A));
+      Paint()..color = const Color(0xFFF6C64F));
     canvas.drawCircle(Offset(w * .47, h * .46), w * .23,
       Paint()..color = Colors.white);
     final wave = Path()..moveTo(0, h * .66)
       ..quadraticBezierTo(w * .43, h * .34, w, h * .55)
       ..lineTo(w, h * .76)
       ..quadraticBezierTo(w * .48, h * .6, w * .16, h)..close();
-    canvas.drawPath(wave, Paint()..color = const Color(0xFF00ABD3));
+    canvas.drawPath(wave, Paint()..color = const Color(0xFF75AEAA));
     final deep = Path()..moveTo(w * .1, h * .85)
       ..quadraticBezierTo(w * .55, h * .59, w, h * .68)
       ..lineTo(w, h)..lineTo(w * .1, h)..close();
-    canvas.drawPath(deep, Paint()..color = const Color(0xFF006B91));
+    canvas.drawPath(deep, Paint()..color = const Color(0xFF006B73));
   }
   @override
   bool shouldRepaint(covariant _PrimeMark oldDelegate) => false;
@@ -337,9 +343,9 @@ class _WalletPainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 150, size.height / 120);
     canvas.drawOval(const Rect.fromLTWH(4, 18, 143, 91),
-      Paint()..color = const Color(0xFFE4F8FE));
+      Paint()..color = const Color(0xFFEDF7F3));
     canvas.drawOval(const Rect.fromLTWH(40, 102, 110, 11),
-      Paint()..color = const Color(0x22005770)
+      Paint()..color = const Color(0x22005563)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9));
     for (final coin in [
       (const Offset(53, 33), 17.0),
@@ -347,28 +353,28 @@ class _WalletPainter extends CustomPainter {
       (const Offset(110, 42), 18.0),
     ]) {
       canvas.drawCircle(coin.$1, coin.$2,
-        Paint()..color = const Color(0xFFF0AE38));
+        Paint()..color = const Color(0xFFD7A02C));
       canvas.drawCircle(coin.$1, coin.$2 - 3,
-        Paint()..color = const Color(0xFFFFD879));
+        Paint()..color = const Color(0xFFF6C64F));
       canvas.drawCircle(coin.$1, coin.$2 - 5,
-        Paint()..color = const Color(0xFFFFECAA)
+        Paint()..color = const Color(0xFFFCECC4)
           ..style = PaintingStyle.stroke..strokeWidth = 2);
     }
     canvas.drawRRect(RRect.fromRectAndRadius(
       const Rect.fromLTWH(27, 49, 110, 60), const Radius.circular(14)),
       Paint()..shader = const LinearGradient(colors: [
-        Color(0xFF0B5D88), Color(0xFF082C58)])
+        Color(0xFF006B73), Color(0xFF062F36)])
         .createShader(const Rect.fromLTWH(27, 49, 110, 60)));
     canvas.drawRRect(RRect.fromRectAndRadius(
       const Rect.fromLTWH(87, 68, 59, 26), const Radius.circular(7)),
-      Paint()..color = const Color(0xFF134C73));
+      Paint()..color = const Color(0xFF005563));
     canvas.drawCircle(const Offset(112, 81), 4,
-      Paint()..color = const Color(0xFF90DFF2));
+      Paint()..color = const Color(0xFFA6D6D2));
     final pix = Path()..moveTo(62, 64)..lineTo(75, 77)
       ..lineTo(62, 90)..lineTo(49, 77)..close();
     canvas.drawPath(pix, Paint()..color = Colors.white);
     canvas.drawLine(const Offset(52, 77), const Offset(72, 77),
-      Paint()..color = const Color(0xFF0A5C85)..strokeWidth = 2);
+      Paint()..color = const Color(0xFF005563)..strokeWidth = 2);
     canvas.restore();
   }
   @override
