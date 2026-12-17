@@ -81,7 +81,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
     final accent = customer
         ? AppColors.ocean
         : courier
-            ? const Color(0xFFB97519)
+            ? const Color(0xFF995607)
             : AppColors.violet600;
     final soft = customer
         ? AppColors.mint
@@ -132,7 +132,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                 child: SingleChildScrollView(
                   key: ValueKey(step),
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 22),
                   child: Center(child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 680),
                     child: Form(
@@ -140,54 +140,22 @@ class _RegistrationPageState extends State<RegistrationPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        PrimeStepIntro(
+                          role: title,
+                          title: heading(),
+                          subtitle: sub(),
+                          icon: stepIcons[step],
+                          first: step == 0,
+                          accent: accent,
+                          tint: soft,
+                        ),
+                        const SizedBox(height: 22),
                         Container(
-                          width: 58,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [soft, Colors.white],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            border: Border.all(
-                              color: accent.withValues(alpha: .12),
-                            ),
-                          ),
-                          child: Icon(
-                            stepIcons[step],
-                            color: accent,
-                            size: 27,
-                          ),
-                        ),
-                        const SizedBox(height: 17),
-                        PrimeText(
-                          heading(),
-                          style: const TextStyle(
-                            fontSize: 28,
-                            height: 1.15,
-                            fontWeight: AppFontWeight.display,
-                            letterSpacing: -1,
-                          ),
-                        ),
-                        const SizedBox(height: 9),
-                        PrimeText(
-                          sub(),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            height: 1.6,
-                            color: AppColors.muted,
-                            fontWeight: AppFontWeight.medium,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Container(
-                          padding: const EdgeInsets.fromLTRB(16, 17, 16, 5),
+                          padding: const EdgeInsets.fromLTRB(14, 18, 14, 4),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(AppRadius.lg),
-                            border: Border.all(color: AppColors.stroke),
-                            boxShadow: AppShadows.soft,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: const Color(0xffdce9e6)),
                           ),
                           child: Column(
                             children: [
@@ -284,7 +252,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                           PrimeText(
                                             'Confirmação dos dados',
                                             style: TextStyle(
-                                              fontSize: 11.5,
+                                              fontSize: 14,
                                               fontWeight: AppFontWeight.display,
                                             ),
                                           ),
@@ -292,7 +260,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                                           PrimeText(
                                             'Confirmo que as informações são verdadeiras e aceito os termos e a política de privacidade.',
                                             style: TextStyle(
-                                              fontSize: AppFontSize.caption,
+                                              fontSize: 13,
                                               height: 1.45,
                                               color: AppColors.muted,
                                               fontWeight: AppFontWeight.medium,
@@ -369,7 +337,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             PrimeText('Confira tudo antes de enviar',style:TextStyle(fontSize:16,fontWeight:AppFontWeight.display)),
             SizedBox(height:4),
-            PrimeText('Revise seus dados pessoais, CNH, veículo e contato. Se encontrar algo errado, toque em Editar e volte exatamente à etapa correspondente.',style:TextStyle(fontSize:10.5,height:1.45,color:AppColors.muted,fontWeight:AppFontWeight.medium)),
+            PrimeText('Toque em Editar para corrigir os dados de uma etapa.',style:TextStyle(fontSize:13,height:1.45,color:AppColors.muted,fontWeight:AppFontWeight.medium)),
           ])),
         ]),
       ),
@@ -379,11 +347,11 @@ class _RegistrationPageState extends State<RegistrationPage> {
         child:Column(children:[
           Row(children:[
             Container(width:38,height:38,decoration:BoxDecoration(color:AppColors.canvas,borderRadius:BorderRadius.circular(AppRadius.sm)),child:Icon(section['icon'] as IconData,color:AppColors.oceanDeep,size:20)),
-            const SizedBox(width:10),Expanded(child:PrimeText(section['title'] as String,style:const TextStyle(fontSize:13.5,fontWeight:AppFontWeight.display))),
+            const SizedBox(width:10),Expanded(child:PrimeText(section['title'] as String,style:const TextStyle(fontSize:15,fontWeight:AppFontWeight.display))),
             TextButton.icon(
               onPressed:()=>setState(()=>step=section['step'] as int),
               icon:const Icon(AppIcons.edit_rounded,size:15),label:const PrimeText('Editar'),
-              style:TextButton.styleFrom(foregroundColor:AppColors.oceanDeep,textStyle:const TextStyle(fontSize:11,fontWeight:AppFontWeight.display)),
+              style:TextButton.styleFrom(foregroundColor:AppColors.oceanDeep,textStyle:const TextStyle(fontSize:12,fontWeight:AppFontWeight.display)),
             ),
           ]),
           const SizedBox(height:6),
@@ -391,9 +359,9 @@ class _RegistrationPageState extends State<RegistrationPage> {
             final row=raw as List<String>;return Padding(
               padding:const EdgeInsets.symmetric(vertical:6),
               child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Expanded(flex:4,child:PrimeText(row[0],style:const TextStyle(fontSize:9.5,color:AppColors.muted,fontWeight:AppFontWeight.strong))),
+                Expanded(flex:4,child:PrimeText(row[0],style:const TextStyle(fontSize:12,color:AppColors.muted,fontWeight:AppFontWeight.strong))),
                 const SizedBox(width:10),
-                Expanded(flex:6,child:PrimeText(row[1].isEmpty?'Não informado':row[1],textAlign:TextAlign.right,style:const TextStyle(fontSize:10.5,height:1.3,fontWeight:AppFontWeight.display))),
+                Expanded(flex:6,child:PrimeText(row[1].isEmpty?'Não informado':row[1],textAlign:TextAlign.right,style:const TextStyle(fontSize:13,height:1.3,fontWeight:AppFontWeight.display))),
               ]),
             );
           }),
@@ -404,7 +372,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
         decoration:BoxDecoration(color:AppColors.sand,borderRadius:BorderRadius.circular(AppRadius.md)),
         child:const Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Icon(AppIcons.manage_search_rounded,color:AppColors.coral,size:22),SizedBox(width:10),
-          Expanded(child:PrimeText('Depois do envio, o cadastro ficará em análise. A equipe Porto Prime verificará as informações antes de liberar o acesso operacional.',style:TextStyle(fontSize:10.5,height:1.45,color:AppColors.ink,fontWeight:AppFontWeight.strong))),
+          Expanded(child:PrimeText('Depois do envio, o cadastro ficará em análise. A equipe Porto Prime verificará as informações antes de liberar o acesso operacional.',style:TextStyle(fontSize:13,height:1.45,color:AppColors.ink,fontWeight:AppFontWeight.strong))),
         ]),
       ),
     ]);
@@ -428,7 +396,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
     final accent = customer
         ? AppColors.ocean
         : courier
-            ? const Color(0xFFB97519)
+            ? const Color(0xFF995607)
             : AppColors.violet600;
     final soft = customer
         ? AppColors.mint
@@ -482,20 +450,20 @@ class _RegistrationPageState extends State<RegistrationPage> {
         hintText: courier && f.key == 'name' ? 'Nome completo' : f.hint,
         errorMaxLines: 6,
         filled: true,
-        fillColor: AppColors.surfaceSoft,
+        fillColor: const Color(0xfff8fbfa),
         prefixIcon: Padding(
-          padding: const EdgeInsets.all(11),
+          padding: const EdgeInsets.all(9),
           child: Container(
-            width: 38,
-            height: 38,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
               color: soft,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(f.icon, color: accent, size: 20),
           ),
         ),
-        prefixIconConstraints: const BoxConstraints(minWidth: 62, minHeight: 58),
+        prefixIconConstraints: const BoxConstraints(minWidth: 54, minHeight: 56),
         suffixIcon: (checking[f.key] == true || (courier && f.key == 'cpf' && checking['cpfLookup'] == true)) ? const Padding(padding: EdgeInsets.all(16),child:SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2))) : remoteError[f.key] == '' ? const Icon(AppIcons.check_circle_rounded,color:AppColors.success) : f.secret
             ? IconButton(
                 onPressed: () => setState(() => obscure = !obscure),
@@ -528,7 +496,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
     final accent = customer
         ? AppColors.ocean
         : courier
-            ? const Color(0xFFB97519)
+            ? const Color(0xFF995607)
             : AppColors.violet600;
     final soft = customer
         ? AppColors.mint
@@ -552,20 +520,20 @@ class _RegistrationPageState extends State<RegistrationPage> {
     final value=ctl(f.key).text;
     return Padding(padding:const EdgeInsets.only(bottom:13),child:InkWell(
       borderRadius:BorderRadius.circular(AppRadius.md),onTap:()=>openPicker(f,options),
-      child:InputDecorator(decoration:PrimeInputDecoration(labelText:f.label,filled:true,fillColor:AppColors.surfaceSoft,
+      child:InputDecorator(decoration:PrimeInputDecoration(labelText:f.label,filled:true,fillColor:const Color(0xfff8fbfa),
         prefixIcon:Padding(
           padding:const EdgeInsets.all(11),
           child:Container(
-            width:38,height:38,
+            width:34,height:34,
             decoration:BoxDecoration(color:soft,borderRadius:BorderRadius.circular(AppRadius.sm)),
             child:Icon(f.icon,color:accent,size:20),
           ),
         ),
-        prefixIconConstraints:const BoxConstraints(minWidth:62,minHeight:58),
+        prefixIconConstraints:const BoxConstraints(minWidth:54,minHeight:56),
         suffixIcon:Icon(AppIcons.unfold_more_rounded,color:accent,size:20),
         enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(AppRadius.md),borderSide:const BorderSide(color:AppColors.stroke)),
         border:OutlineInputBorder(borderRadius:BorderRadius.circular(AppRadius.md),borderSide:BorderSide.none)),
-        child:PrimeText(value.isEmpty?'Toque para selecionar':value,style:TextStyle(fontWeight:AppFontWeight.display,fontSize:12,color:value.isEmpty?AppColors.muted:AppColors.ink))),
+        child:PrimeText(value.isEmpty?'Toque para selecionar':value,style:TextStyle(fontWeight:AppFontWeight.display,fontSize:14,color:value.isEmpty?AppColors.muted:AppColors.ink))),
     ));
   }
 
@@ -581,7 +549,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
           const SizedBox(height:18),
           Row(children:[Expanded(child:PrimeText(f.label,style:const TextStyle(fontSize:21,fontWeight:AppFontWeight.display))),IconButton(onPressed:()=>Navigator.pop(ctx),icon:const Icon(AppIcons.close_rounded))]),
           TextField(scrollPadding: const EdgeInsets.all(80), controller:search,onChanged:(q)=>setSheet(()=>filtered=options.where((x)=>x.toLowerCase().contains(q.toLowerCase())).toList()),
-            decoration:PrimeInputDecoration(hintText:'Pesquisar',prefixIcon:const Icon(AppIcons.search_rounded),filled:true,fillColor:AppColors.surfaceSoft,border:OutlineInputBorder(borderRadius:BorderRadius.circular(AppRadius.md),borderSide:BorderSide.none))),
+            decoration:PrimeInputDecoration(hintText:'Pesquisar',prefixIcon:const Icon(AppIcons.search_rounded),filled:true,fillColor:const Color(0xfff8fbfa),border:OutlineInputBorder(borderRadius:BorderRadius.circular(AppRadius.md),borderSide:BorderSide.none))),
           const SizedBox(height:10),
           Expanded(child:ListView.separated(itemCount:filtered.length,separatorBuilder:(_,_)=>const Divider(height:1,color:AppColors.stroke),
             itemBuilder:(ctx,i){final x=filtered[i],selected=ctl(f.key).text==x;return ListTile(title:PrimeText(x,style:TextStyle(fontWeight:selected?AppFontWeight.display:AppFontWeight.strong)),trailing:selected?const Icon(AppIcons.check_circle_rounded,color:AppColors.success):null,onTap:()=>Navigator.pop(ctx,x));})),

@@ -1,3 +1,4 @@
+import '../../../../core/widgets/prime_registration_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -447,7 +448,10 @@ class _CourierPreflightPageState extends State<CourierPreflightPage> {
       value: _checked.contains(index),
       onChanged: (_) => _toggle(index),
       controlAffinity: ListTileControlAffinity.trailing,
-      activeColor: const Color(0xFF00434D),
+      activeColor: const Color(0xFF006B70),
+      checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      side: const BorderSide(color: Color(0xff89a6a5), width: 1.5),
+      tileColor: _checked.contains(index) ? const Color(0xffeff9f6) : Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       title: Text(item.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
       subtitle: Padding(
@@ -475,14 +479,18 @@ class _CourierPreflightPageState extends State<CourierPreflightPage> {
           onChanged: (_) => _confirmRecentCertificate(),
           title: const Text('Já tenho uma certidão válida'),
           subtitle: const Text('Emitida há menos de 90 dias.'),
-          activeColor: const Color(0xFF00434D),
+          activeColor: const Color(0xFF006B70),
+          checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          side: const BorderSide(color: Color(0xff89a6a5), width: 1.5),
         ),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
           value: _checked.contains(3),
           onChanged: _hasRecentCertificate ? null : (_) => _toggle(3),
           title: const Text('Preciso emitir uma nova'),
-          activeColor: const Color(0xFF00434D),
+          activeColor: const Color(0xFF006B70),
+          checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          side: const BorderSide(color: Color(0xff89a6a5), width: 1.5),
         ),
         Align(
           alignment: Alignment.centerLeft,
@@ -516,10 +524,16 @@ class _CourierPreflightPageState extends State<CourierPreflightPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
               children: [
-                const Text('Vamos começar', style: TextStyle(fontSize: 28, height: 1.15, fontWeight: FontWeight.w700, color: Color(0xFF00434D))),
-                const SizedBox(height: 10),
-                const Text('Separe os documentos e confirme os itens abaixo.', style: TextStyle(fontSize: 15, height: 1.5, color: AppColors.muted)),
-                const SizedBox(height: 20),
+                const PrimeStepIntro(
+                  role: 'Motoboy',
+                  title: 'Antes de começar',
+                  subtitle: 'Separe os documentos e confirme os itens abaixo.',
+                  first: true,
+                  icon: AppIcons.two_wheeler_rounded,
+                  tint: AppColors.sand,
+                  accent: Color(0xff995607),
+                ),
+                const SizedBox(height: 12),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -531,12 +545,16 @@ class _CourierPreflightPageState extends State<CourierPreflightPage> {
                 ),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(value: _progress, minHeight: 4, color: const Color(0xFF00434D), backgroundColor: const Color(0xFFDCE7E2)),
+                  child: LinearProgressIndicator(value: _progress, minHeight: 6, color: const Color(0xff00786c), backgroundColor: const Color(0xFFDCE7E2)),
                 ),
                 const SizedBox(height: 16),
-                Container(
+                Material(
+                  color: Colors.white,
                   clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFDCE7E2))),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: const BorderSide(color: Color(0xFFDCE7E2)),
+                  ),
                   child: Column(children: [
                     _checkRow(0),
                     const Divider(height: 1, indent: 16, endIndent: 16),

@@ -551,16 +551,24 @@ Future<void> _accountMenu(BuildContext context) async {
     builder: (ctx) => _PrimeSheet(
       children: [
         PrimeRegistrationChoiceIntro(onClose: () => Navigator.pop(ctx)),
-        const SizedBox(height: 18),
-        const PrimeText('CRIAR MINHA CONTA', style: TextStyle(fontSize: 10,
-          letterSpacing: 1.2, height: 1.5, fontWeight: FontWeight.w800, color: AppColors.ocean700)),
         const SizedBox(height: 14),
+        PrimeApplicationBanner(
+          onTap: () {
+            Navigator.pop(ctx);
+            _courierStatus(context);
+          },
+        ),
+        const SizedBox(height: 22),
+        const PrimeText('Criar minha conta', style: TextStyle(
+          fontSize: 18, letterSpacing: -.45, fontWeight: FontWeight.w800,
+          color: AppColors.ink)),
+        const SizedBox(height: 12),
         _RoleCard(
           title: 'Cliente',
-          subtitle: 'Peça, pague e acompanhe sua entrega em tempo real.',
+          subtitle: 'Peça e acompanhe sua entrega.',
           icon: AppIcons.shopping_bag_rounded,
           accent: AppColors.sun,
-          background: AppColors.sand,
+          background: AppColors.mint,
           onTap: () {
             Navigator.pop(ctx);
             _register(context, 'CUSTOMER');
@@ -569,10 +577,10 @@ Future<void> _accountMenu(BuildContext context) async {
         const SizedBox(height: 10),
         _RoleCard(
           title: 'Motoboy',
-          subtitle: 'Envie sua candidatura e trabalhe com a Porto Prime.',
+          subtitle: 'Candidate-se para fazer entregas.',
           icon: AppIcons.two_wheeler_rounded,
           accent: AppColors.ocean,
-          background: AppColors.mint,
+          background: AppColors.sand,
           onTap: () {
             Navigator.pop(ctx);
             _register(context, 'COURIER');
@@ -581,7 +589,7 @@ Future<void> _accountMenu(BuildContext context) async {
         const SizedBox(height: 10),
         _RoleCard(
           title: 'Parceiro',
-          subtitle: 'Divulgue a Porto Prime e acompanhe suas indicações.',
+          subtitle: 'Divulgue e acompanhe indicações.',
           icon: AppIcons.storefront_rounded,
           accent: AppColors.violet600,
           background: AppColors.lavender,
@@ -593,74 +601,20 @@ Future<void> _accountMenu(BuildContext context) async {
         const SizedBox(height: 14),
         SizedBox(
           width: double.infinity,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor:AppColors.ocean900,
-              padding:const EdgeInsets.symmetric(horizontal:16,vertical:17)),
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.ocean900,
+              minimumSize: const Size(48, 50),
+              backgroundColor: const Color(0xffeff7f5),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
             onPressed: () {
               Navigator.pop(ctx);
               _auth(context);
             },
-            icon: const Icon(AppIcons.login_rounded, size: 20),
-            label: const PrimeText(
-              'Entrar na minha conta',
-              style: TextStyle(fontWeight: AppFontWeight.display),
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-        Material(
-          color: AppColors.sand50,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            onTap: () {
-              Navigator.pop(ctx);
-              _courierStatus(context);
-            },
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.sun200),
-              ),
-              child: const Row(
-                children: [
-                  _MiniIconBox(
-                    icon: AppIcons.fact_check_rounded,
-                    background: Colors.white,
-                    foreground: Color(0xFF8C600C),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        PrimeText(
-                          'Acompanhar candidatura',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: AppFontWeight.display,
-                          ),
-                        ),
-                        SizedBox(height: 3),
-                        PrimeText(
-                          'Consulte pelo CPF e responda solicitações do Admin.',
-                          style: TextStyle(
-                            color: Color(0xFF8C600C),
-                            fontSize: AppFontSize.caption,
-                            fontWeight: AppFontWeight.medium,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    AppIcons.arrow_forward_rounded,
-                    color: Color(0xFF8C600C),
-                  ),
-                ],
-              ),
-            ),
+            icon: const Icon(AppIcons.login_rounded, size: 19),
+            label: const PrimeText('Entrar na minha conta',
+              textAlign: TextAlign.center, style: TextStyle(fontWeight: AppFontWeight.display)),
           ),
         ),
       ],
@@ -845,14 +799,8 @@ Future<void> _courierStatus(BuildContext context) async {
         return _PrimeSheet(
           maxHeightFactor: .93,
           children: [
-            Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                PrimeText('Sua candidatura',style:TextStyle(fontSize:26,height:1.2,fontWeight:FontWeight.w800,letterSpacing:-.7,color:AppColors.ink)),
-                SizedBox(height:8),PrimeText('Resultado da análise e solicitações da equipe.',style:TextStyle(fontSize:13,height:1.5,color:AppColors.inkSoft)),
-              ])),
-              IconButton(tooltip: translateLabel('Fechar acompanhamento'),onPressed:()=>Navigator.pop(sheetContext),icon:const Icon(AppIcons.close,size:22,color:AppColors.ink)),
-            ]),
-            const SizedBox(height: 18),
+            PrimeApplicationBanner(onClose: () => Navigator.pop(sheetContext)),
+            const SizedBox(height: 22),
             _PremiumField(
               controller: cpf,
               label: 'CPF da candidatura',
@@ -869,10 +817,10 @@ Future<void> _courierStatus(BuildContext context) async {
                 foreground: AppColors.coralStrong,
               ),
             ],
-            if(application==null)const Padding(padding:EdgeInsets.only(top:2,bottom:8),
+            if(application==null)const Padding(padding:EdgeInsets.fromLTRB(4,9,4,0),
               child:PrimeText('Use o CPF informado no cadastro.',style:TextStyle(fontSize:12,color:AppColors.inkSoft))),
             if (application != null) ...[
-              const SizedBox(height: 7),
+              const SizedBox(height: 16),
               _ApplicationOverview(application: application!),
               const SizedBox(height: 18),
               if(requirements.isNotEmpty)...[
@@ -896,7 +844,11 @@ Future<void> _courierStatus(BuildContext context) async {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                style:FilledButton.styleFrom(backgroundColor:AppColors.ink,foregroundColor:Colors.white,minimumSize:const Size(48,54),padding:const EdgeInsets.symmetric(horizontal:18,vertical:16)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.ocean900, foregroundColor: Colors.white,
+                  minimumSize: const Size(48, 55),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  padding: const EdgeInsets.symmetric(horizontal:18,vertical:16)),
                 onPressed: loading ? null : search,
                 icon: loading
                     ? const SizedBox.shrink()
@@ -942,8 +894,12 @@ class _ApplicationOverview extends StatelessWidget {
     final raw = access == 'BLOCKED' ? 'REJECTED' : access == 'SUSPENDED' ? 'SUSPENDED' : access == 'PENDING' ? 'PENDING' : (application['approvalStatus'] ?? 'PENDING').toString();
     final config = _statusConfig(raw);
     return Container(
-      padding:const EdgeInsets.all(20),
-      decoration:BoxDecoration(color:AppColors.surface,borderRadius:BorderRadius.circular(22),border:Border.all(color:AppColors.strokeStrong,width:1.3)),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [config.background.withValues(alpha: .65), Colors.white]),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: config.foreground.withValues(alpha: .17))),
       child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Wrap(crossAxisAlignment:WrapCrossAlignment.center,spacing:10,runSpacing:10,children:[
           Container(width:38,height:38,decoration:BoxDecoration(color:config.background,borderRadius:BorderRadius.circular(12)),child:Icon(config.icon,color:config.foreground,size:22)),
